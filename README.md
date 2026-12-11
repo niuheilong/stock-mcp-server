@@ -18,11 +18,19 @@ Cline, Zed — live access to mainland China A-share market data.
 | `get_stock_kline` | Daily / weekly / monthly OHLCV bars, forward- or backward-adjusted, 1–320 bars |
 | `search_stock` | Look up tickers by code, Chinese name or pinyin initials (`平安`, `600519`, `payh`) |
 | `get_market_indices` | SSE Composite, SZSE Component, ChiNext, STAR 50, CSI 300 |
+| `get_data_sources` | Data-source matrix: coverage, free/paid limits, configured order |
+| `get_market_top` | Daily top 200 by change / amount / turnover, by board |
+| `get_limit_up_pool` | Limit-up pool with consecutive boards, seal size, first-seal time, breaks |
+| `get_dragon_leaders` | 龙头战法 ranking: total leader / sector leader / follower, with score and risk flags |
+| `get_sector_strength` | Sector breadth from the limit-up pool: count, height, seal size |
+| `get_market_sentiment` | Limit-up/down counts, broken-board rate, max board, 0-100 heat score |
 | `check_data_source` | Upstream reachability / latency check |
 
-Data comes from Tencent Finance's public quote endpoints, delayed by seconds. There is
-**no fabricated data**: if an upstream call fails, the tool returns an error instead of
-inventing numbers.
+Quotes and K-lines come from Tencent Finance; market-wide ranking, pools and
+sentiment come from Eastmoney public endpoints. Data sources are **bring-your-own**:
+call `get_data_sources` to see coverage and quota limits. There is **no fabricated
+data** — if an upstream call fails or is rate-limited, the tool returns an error
+instead of inventing numbers.
 
 ## Install
 
@@ -103,18 +111,41 @@ get_stock_kline("600410", period="day", count=5)
   ...
 ```
 
+> **User:** What is the market sentiment today, and who are the dragon heads?
+
+```
+get_market_sentiment()
+→ limit-up 57, limit-down 6, broken-board 15 (20.8%), max board 5, heat 68 (偏暖)
+
+get_dragon_leaders(top=5)
+→ 总龙头 西安饮食 (5板, 酒店餐饮, score 45.6)
+  板块龙头 峨眉山Ａ (3板, 旅游及景), 浙大网新 (2板, IT服务)
+  risk flags: 高位连板，注意分歧
+```
+
 ## Ticker formats
 
 All of these are accepted: `600410`, `sh600410`, `600410.SH`.
 Shanghai starts with 6, Shenzhen with 0/2/3, Beijing with 4/8.
 
-## Data source & limitations
+## Data sources & limitations
 
-- Source: `qt.gtimg.cn` and `web.ifzq.gtimg.cn` (Tencent Finance), public endpoints.
+Qinglong is an analysis layer, not a data broker. It never resells or proxies
+data; quotas and paid plans belong to your provider account. See
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for the full matrix (Eastmoney,
+Tencent, Sina, TDX, iFinD, AKShare, Tushare).
+
+- **Eastmoney push2** — ranking, limit-up/broken-board/limit-down pools. Free,
+  no key, per-IP rate limit; cached and throttled.
+- **Tencent `qt.gtimg.cn`** — quotes, K-lines, search, indices. Free, no key.
 - Quotes are real-time-ish but not exchange-grade; treat them as research data.
 - Beijing Stock Exchange coverage depends on the upstream endpoint.
-- Not affiliated with Tencent. For research and educational use only.
+- Not affiliated with Eastmoney or Tencent. For research and educational use only.
 - **This is not investment advice.**
+
+Set the order with `QINGLONG_SOURCE=eastmoney,tencent` (default: Eastmoney then
+Tencent). When a source is rate-limited, the tool raises a clear quota error
+instead of switching silently.
 
 ## Development
 
@@ -136,8 +167,13 @@ MIT — see [LICENSE](LICENSE).
 **青龙**：给 AI 助手提供实时 A 股数据的 MCP 服务器。
 
 - 实时行情、多股批量快照、日/周/月 K 线（前复权/后复权）、股票搜索、大盘指数
+- 新增：每日前 200、涨停池（连板/封单/首封时间/炸板）、龙头战法评分、
+  板块强度、市场情绪（涨停/跌停/炸板率/最高连板）
+- **数据源自带（BYO）**：东方财富、腾讯、新浪、通达信、同花顺 iFinD、AKShare、
+  Tushare 的能力与额度见 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)；
+  配额和付费由用户自己的数据账号决定
 - 只使用真实上游数据，**不做任何模拟或推算**：取不到数据就报错，不编造
-- 数据源为腾讯财经公开接口，有秒级延迟，仅供研究，不构成投资建议
+- 仅供研究，不构成投资建议
 
 ```bash
 claude mcp add qinglong -- uvx --from git+https://github.com/niuheilong/stock-mcp-server qinglong-mcp

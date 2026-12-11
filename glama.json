@@ -4,8 +4,8 @@
     "niuheilong"
   ],
   "name": "stock-mcp-server",
-  "description": "Real-time mainland China A-share market data for AI agents (MCP stdio)",
-  "version": "5.0.0",
+  "description": "Real-time mainland China A-share data and market analysis for AI agents (MCP stdio)",
+  "version": "5.1.0",
   "author": {
     "name": "niuheilong",
     "url": "https://github.com/niuheilong"
@@ -54,6 +54,30 @@
     {
       "name": "check_data_source",
       "description": "Upstream data source reachability check"
+    },
+    {
+      "name": "get_data_sources",
+      "description": "Data-source matrix, coverage, quota and paid-plan notes"
+    },
+    {
+      "name": "get_market_top",
+      "description": "Daily top 200 A-share ranking by change, amount or turnover"
+    },
+    {
+      "name": "get_limit_up_pool",
+      "description": "Limit-up pool with boards, seal size, first-seal time and breaks"
+    },
+    {
+      "name": "get_dragon_leaders",
+      "description": "龙头战法 leader ranking with score, tier and risk flags"
+    },
+    {
+      "name": "get_sector_strength",
+      "description": "Sector breadth from the limit-up pool"
+    },
+    {
+      "name": "get_market_sentiment",
+      "description": "Limit-up/down counts, broken-board rate, heat score"
     }
   ],
   "installation": {

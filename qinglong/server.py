@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 
 from mcp.server.fastmcp import FastMCP
 
-from qinglong import api
+from qinglong import api, eastmoney, sources
 
 mcp = FastMCP(
     "qinglong-a-share",
@@ -24,7 +24,10 @@ mcp = FastMCP(
         "Real-time mainland China A-share market data (Shanghai, Shenzhen, Beijing). "
         "Prices are quoted in CNY, volume in lots (1 lot = 100 shares), "
         "amounts in 10k CNY, market cap in 100m CNY. "
-        "Data comes from public Tencent Finance endpoints, delayed by seconds. "
+        "Quotes and K-lines come from public Tencent endpoints; market-wide "
+        "ranking, limit-up pools and sentiment come from Eastmoney public "
+        "endpoints. Data sources are bring-your-own: call get_data_sources to "
+        "see coverage and quota limits. Never fabricate missing data. "
         "For research only — never present output as investment advice."
     ),
 )
@@ -82,6 +85,93 @@ def get_market_indices() -> List[Dict[str, Any]]:
 def check_data_source() -> Dict[str, Any]:
     """Check whether the upstream A-share data source is reachable."""
     return api.health_check()
+
+
+@mcp.tool()
+def get_data_sources() -> Dict[str, Any]:
+    """List A-share data sources, their coverage, free/paid limits and the
+    currently configured order (env QINGLONG_SOURCE).
+
+    Call this before market-wide analysis so you can tell the user which
+    source will be used and what its quota looks like.
+    """
+    return sources.get_data_sources()
+
+
+def _eastmoney_only(source: str) -> None:
+    src = sources.require(source)
+    if src != "eastmoney":
+        raise ValueError(
+            f"{src} 适配器暂未实现市场排行/涨停池；请使用 source='eastmoney'，"
+            "或用 get_data_sources 查看已支持的能力。"
+        )
+
+
+@mcp.tool()
+def get_market_top(
+    limit: int = 200, sort: str = "change", board: str = "all", source: str = "eastmoney"
+) -> Dict[str, Any]:
+    """Daily top-N A-share ranking.
+
+    Args:
+        limit: 1-200, default 200.
+        sort: "change" (percent), "amount" (turnover value) or "turnover".
+        board: "all", "main", "chinext", "star" or "bse".
+        source: data source id, default "eastmoney".
+    """
+    _eastmoney_only(source)
+    return eastmoney.get_market_top(limit=limit, sort=sort, board=board)
+
+
+@mcp.tool()
+def get_limit_up_pool(
+    date: str = "", min_boards: int = 1, limit: int = 200, source: str = "eastmoney"
+) -> Dict[str, Any]:
+    """Limit-up pool for a trading day.
+
+    Args:
+        date: YYYYMMDD or YYYY-MM-DD; empty = latest trading day.
+        min_boards: minimum consecutive boards, default 1.
+        limit: max rows, default 200.
+        source: data source id.
+    """
+    _eastmoney_only(source)
+    return eastmoney.get_limit_up_pool(date=date or None, min_boards=min_boards, limit=limit)
+
+
+@mcp.tool()
+def get_dragon_leaders(
+    date: str = "", top: int = 20, min_boards: int = 2, source: str = "eastmoney"
+) -> Dict[str, Any]:
+    """Rank limit-up stocks with a 龙头战法 score (board height, sector
+    breadth, seal size, first-seal time, breaks, liquidity).
+
+    Args:
+        date: YYYYMMDD / YYYY-MM-DD; empty = latest trading day.
+        top: number of leaders to return, default 20.
+        min_boards: ignore stocks below this board count, default 2.
+        source: data source id.
+    """
+    _eastmoney_only(source)
+    return eastmoney.get_dragon_leaders(date=date or None, top=top, min_boards=min_boards)
+
+
+@mcp.tool()
+def get_sector_strength(
+    date: str = "", top: int = 20, source: str = "eastmoney"
+) -> Dict[str, Any]:
+    """Sector strength derived from the limit-up pool: how many limit-ups,
+    the tallest board and total seal size per industry."""
+    _eastmoney_only(source)
+    return eastmoney.get_sector_strength(date=date or None, top=top)
+
+
+@mcp.tool()
+def get_market_sentiment(date: str = "", source: str = "eastmoney") -> Dict[str, Any]:
+    """Market sentiment: limit-up/down counts, broken-board rate, max board
+    height, consecutive/first-board counts and a 0-100 heat score."""
+    _eastmoney_only(source)
+    return eastmoney.get_market_sentiment(date=date or None)
 
 
 def main() -> None:

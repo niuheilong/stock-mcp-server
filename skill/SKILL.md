@@ -21,6 +21,12 @@ The MCP server exposes these tools:
 | `search_stock` | Resolve a name or pinyin to a ticker before querying |
 | `get_market_indices` | SSE Composite, SZSE Component, ChiNext, STAR 50, CSI 300 |
 | `check_data_source` | Upstream is reachable (use before blaming the data) |
+| `get_data_sources` | Which sources are configured, what they cover, their quota/paid notes |
+| `get_market_top` | Daily top 200 by change / amount / turnover, by board |
+| `get_limit_up_pool` | Limit-up pool: consecutive boards, seal size, first seal, breaks |
+| `get_dragon_leaders` | 龙头战法 ranking with score, tier and risk flags |
+| `get_sector_strength` | Sector breadth from the limit-up pool |
+| `get_market_sentiment` | Limit-up/down counts, broken-board rate, heat score |
 
 If none of these tools are available, tell the user to install the server:
 
@@ -29,6 +35,29 @@ claude mcp add qinglong -- uvx --from git+https://github.com/niuheilong/stock-mc
 ```
 
 Then ask them to restart the agent. Do not guess prices.
+
+
+## Data sources (bring your own)
+
+Qinglong does not resell data. Before a market-wide question, call
+`get_data_sources` and tell the user which source will be used.
+
+- **Eastmoney** — market ranking, limit-up/broken-board/limit-down pools.
+  Free, no key, per-IP rate limit. Use for `get_market_top`,
+  `get_limit_up_pool`, `get_dragon_leaders`, `get_sector_strength`,
+  `get_market_sentiment`.
+- **Tencent** — quotes, K-lines, search, indices. Free, no key.
+- Other adapters (Sina, TDX, iFinD, AKShare, Tushare) are documented in
+  `docs/DATA_SOURCES.md`; the user chooses and pays for their own quota.
+
+The free public endpoints do not publish a fixed quota; limits are dynamic
+per IP. If the user needs guaranteed throughput, point them to a paid plan
+(iFinD/Tushare) or a local TDX server — the quota is theirs to buy.
+
+If a call raises a quota/rate-limit error, say **which source** hit the limit
+and offer: wait and retry, switch to another configured source, or use the
+user's paid/local data plan. **Never silently substitute a different source
+and never fabricate the missing numbers.**
 
 ## Workflow
 
@@ -74,6 +103,38 @@ For a single-stock question, answer in this order, compactly:
 Keep it to a short table or 4–6 lines. Users asking about A-shares usually want the
 numbers, not an essay.
 
+
+## 龙头战法 workflow
+
+Use this when the user asks about 龙头、连板、涨停梯队、情绪周期、打板/接力.
+
+1. **Sentiment first.** `get_market_sentiment()` — heat score, limit-up/down
+   counts, broken-board rate, max board. If heat < 25 (冰点) or broken rate
+   > 30%, say the environment is hostile and keep the answer short.
+2. **Pool.** `get_limit_up_pool(min_boards=2)` — the candidate ladder.
+3. **Sector breadth.** `get_sector_strength()` — sectors with ≥3 limit-ups
+   are where leaders can exist. A 5-board stock alone in a dead sector is not
+   a 总龙头.
+4. **Rank.** `get_dragon_leaders(top=10)` — tiers: 总龙头 / 板块龙头 /
+   强势跟风 / 补涨/观察.
+5. **Liquidity check.** `get_market_top(limit=50)` or the pool's amount /
+   turnover — avoid calling a stock "strong" if it trades < 0.5亿.
+
+How to read the tiers:
+
+- **总龙头** — the day's highest board with sector support and a strong seal.
+  Normally one per day; if the top stock has no sector, say "高度有，但没有板块效应".
+- **板块龙头** — top of a sector with ≥3 limit-ups; the sector's height and
+  seal matter more than its absolute score.
+- **强势跟风** — 2+ boards, but weaker seal/time or thinner sector.
+- **补涨/观察** — late, low, or isolated; treat as observation, not a leader.
+
+Risk flags to repeat verbatim: 高位连板（≥5板）、炸板≥2次、封单/流通市值<1%、
+小市值（<30亿）、成交清淡（<0.5亿）.
+
+Hard rule: describe the evidence, never say "买/卖/持有" or give a target price.
+Always add: 连板高位股波动极大，仅供研究，不构成投资建议.
+
 ## Hard rules
 
 - **Never give buy/sell/hold advice or price targets.** You may describe what the
@@ -83,6 +144,8 @@ numbers, not an essay.
   data feed does not include news, and offer the price/volume facts you do have.
 - Do not present this data as exchange-grade or real-time tick data; it is delayed
   by seconds and is for research only.
+- If a market-wide call fails with a quota/rate-limit error, report the source and
+  the workaround; do not fill the gap with memory or estimates.
 
 ## Example
 
