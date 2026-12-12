@@ -59,6 +59,14 @@ and offer: wait and retry, switch to another configured source, or use the
 user's paid/local data plan. **Never silently substitute a different source
 and never fabricate the missing numbers.**
 
+## Visual review
+
+For a human-facing daily review, the local dashboard
+(`qinglong-dashboard`, default `http://127.0.0.1:8765`) shows the same data:
+sentiment, main sectors, the limit-up ladder, dragon scores and the top 200.
+It is a view layer only; always answer from MCP tool results, not from a
+screenshot.
+
 ## Workflow
 
 1. **Resolve the ticker.** If the user gives a name or pinyin, call `search_stock`

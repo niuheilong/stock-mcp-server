@@ -154,7 +154,8 @@ def _latest_pool(url: str, date: Optional[str], page_size: int, sort: str) -> Tu
         d = day.strftime("%Y%m%d")
         data = _pool(url, d, page_size, sort)
         if data.get("pool"):
-            return d, data
+            qdate = data.get("qdate")
+            return (str(qdate) if qdate else d), data
         day -= _dt.timedelta(days=1)
     return today_cn(), {}
 
@@ -175,45 +176,54 @@ def get_market_top(limit: int = 200, sort: str = "change", board: str = "all") -
         raise EastmoneyError(f"board 必须是 {sorted(BOARD_FILTERS)} 之一")
     limit = max(1, min(int(limit), 200))
 
-    params = {
-        "pn": 1,
-        "pz": limit,
-        "po": 1,
-        "np": 1,
-        "fltt": 2,
-        "invt": 2,
-        "fid": SORT_FIELDS[sort],
-        "fs": BOARD_FILTERS[board],
-        "fields": CLIST_FIELDS,
-    }
-    payload = _get_json(
-        CLIST_URL, params, ttl=30, key=f"top:{sort}:{board}:{limit}"
-    )
-    data = payload.get("data") or {}
-    rows = _list_of(data.get("diff"))
-
-    items = []
-    for row in rows:
-        items.append(
-            {
-                "code": row.get("f12"),
-                "name": row.get("f14"),
-                "price": _num(row.get("f2")),
-                "change_percent": _num(row.get("f3")),
-                "amount_100m_cny": _div(row.get("f6"), 1e8),
-                "turnover_percent": _num(row.get("f8")),
-                "total_cap_100m_cny": _div(row.get("f20"), 1e8),
-                "float_cap_100m_cny": _div(row.get("f21"), 1e8),
-                "industry": row.get("f100") or None,
-            }
+    items: List[Dict[str, Any]] = []
+    total = None
+    page_size = 100
+    pages = (limit + page_size - 1) // page_size
+    for pn in range(1, pages + 1):
+        want = min(page_size, limit - len(items))
+        if want <= 0:
+            break
+        params = {
+            "pn": pn,
+            "pz": want,
+            "po": 1,
+            "np": 1,
+            "fltt": 2,
+            "invt": 2,
+            "fid": SORT_FIELDS[sort],
+            "fs": BOARD_FILTERS[board],
+            "fields": CLIST_FIELDS,
+        }
+        payload = _get_json(
+            CLIST_URL, params, ttl=30, key=f"top:{sort}:{board}:{limit}:{pn}"
         )
+        data = payload.get("data") or {}
+        total = data.get("total", total)
+        rows = _list_of(data.get("diff"))
+        for row in rows:
+            items.append(
+                {
+                    "code": row.get("f12"),
+                    "name": row.get("f14"),
+                    "price": _num(row.get("f2")),
+                    "change_percent": _num(row.get("f3")),
+                    "amount_100m_cny": _div(row.get("f6"), 1e8),
+                    "turnover_percent": _num(row.get("f8")),
+                    "total_cap_100m_cny": _div(row.get("f20"), 1e8),
+                    "float_cap_100m_cny": _div(row.get("f21"), 1e8),
+                    "industry": row.get("f100") or None,
+                }
+            )
+        if len(rows) < want:
+            break
 
     return {
         "source": "eastmoney",
         "as_of": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "sort": sort,
         "board": board,
-        "total": data.get("total"),
+        "total": total,
         "count": len(items),
         "items": items,
     }

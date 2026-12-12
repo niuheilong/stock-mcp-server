@@ -4,8 +4,8 @@
     "niuheilong"
   ],
   "name": "stock-mcp-server",
-  "description": "Real-time mainland China A-share data and market analysis for AI agents (MCP stdio)",
-  "version": "5.1.0",
+  "description": "Real-time mainland China A-share data, market analysis and a local 龙头战法 dashboard for AI agents",
+  "version": "5.2.0",
   "author": {
     "name": "niuheilong",
     "url": "https://github.com/niuheilong"

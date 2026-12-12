@@ -123,6 +123,34 @@ get_dragon_leaders(top=5)
   risk flags: 高位连板，注意分歧
 ```
 
+## Local dashboard
+
+A single-page, local-only 龙头战法 dashboard sits on top of the same functions
+the MCP server exposes:
+
+```bash
+uv run qinglong-dashboard      # or: python -m qinglong.dashboard
+# open http://127.0.0.1:8765
+```
+
+![Qinglong dashboard](docs/dashboard.png)
+
+It shows, in one scroll:
+
+- **market sentiment** — heat score, limit-up/down, broken-board rate, max board;
+- **today's main sectors** — limit-up count, tallest board, seal size, leaders;
+- **limit-up ladder** — 5板 / 4板 / 3板 / 2板 / 1板, click any stock for details;
+- **dragon leaders** — explainable score (board 30 / sector 20 / seal 20 / first-seal 10 / breaks 10 / turnover 10) with reasons and risk flags;
+- **top 200** — filter by board, sort by change/amount/turnover, search by name/code/industry;
+- **stock drawer** — live quote, 20-day sparkline, one-click "copy to agent".
+
+It is deliberately **not** a real-time trading terminal: data is delayed by
+seconds, there is no news/Level-2, and it never gives buy/sell advice. The
+advantage is transparency (every score has reasons), one vertical review flow,
+agent hand-off, and bring-your-own data sources — not tick-level speed.
+
+Set the port with `QINGLONG_DASHBOARD_PORT` or `--port`.
+
 ## Ticker formats
 
 All of these are accepted: `600410`, `sh600410`, `600410.SH`.
@@ -169,6 +197,8 @@ MIT — see [LICENSE](LICENSE).
 - 实时行情、多股批量快照、日/周/月 K 线（前复权/后复权）、股票搜索、大盘指数
 - 新增：每日前 200、涨停池（连板/封单/首封时间/炸板）、龙头战法评分、
   板块强度、市场情绪（涨停/跌停/炸板率/最高连板）
+- **本地仪表盘**：`uv run qinglong-dashboard` → `http://127.0.0.1:8765`，
+  一屏看情绪、主线板块、连板梯队、龙头评分、每日前 200
 - **数据源自带（BYO）**：东方财富、腾讯、新浪、通达信、同花顺 iFinD、AKShare、
   Tushare 的能力与额度见 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)；
   配额和付费由用户自己的数据账号决定
