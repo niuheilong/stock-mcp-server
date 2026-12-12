@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>青龙 · 龙头战法仪表盘</title>
+<title>青龙 · 全景 + 龙头战法</title>
 <style>
   :root{
     --bg:#070a10; --bg2:#0b1018; --panel:#111827; --panel2:#151f30;
@@ -68,7 +68,10 @@
   /* summary */
   .summary{margin-top:16px;padding:15px 18px;display:flex;gap:18px;align-items:center}
   .summary .headline{font-size:15px;font-weight:700;white-space:nowrap}
-  .summary .lines{display:flex;flex-wrap:wrap;gap:6px 18px;color:#b9c6da;font-size:13px}
+  .summary .lines{display:flex;flex-wrap:wrap;gap:6px 18px;color:#b9c6da;font-size:13px;flex:1;min-width:0}
+  .summary .lines span{overflow-wrap:anywhere}
+  .summary .headline{flex:0 0 auto}
+  .summary .actions{flex:0 0 auto}
   .summary .lines span::before{content:"·";color:#3f5272;margin-right:7px}
   .summary .actions{margin-left:auto;display:flex;gap:8px}
   /* sections */
@@ -146,6 +149,43 @@
   .spark{width:100%;height:110px;background:#0a111b;border:1px solid #1d2a40;border-radius:10px;margin:12px 0}
   .drawer .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
   .drawer h4{margin:16px 0 8px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.5px}
+  /* tabs + overview */
+  .tabs{display:flex;gap:4px;background:#0b1018;border:1px solid var(--line);padding:4px;border-radius:10px}
+  .tab{background:none;border:none;color:var(--muted);padding:6px 14px;border-radius:7px;font-size:13px;transition:.15s}
+  .tab.active{background:#1b2942;color:var(--text);font-weight:700}
+  .ov-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .ov-card{padding:13px 14px}
+  .ov-card .k{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+  .ov-card .v{font-size:21px;font-weight:800;margin:7px 0 3px;line-height:1}
+  .ov-card .v small{font-size:11px;font-weight:500;color:var(--muted);margin-left:3px}
+  .ov-card .s{font-size:11px;color:var(--muted);line-height:1.5}
+  .flow-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .flow-table{padding:12px 14px}
+  .flow-table h3{margin:0 0 8px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.5px}
+  .flow-row{padding:7px 0;border-bottom:1px solid rgba(34,48,74,.45)}
+  .flow-row:last-child{border-bottom:none}
+  .flow-top{display:flex;align-items:baseline;gap:8px;font-size:12.5px}
+  .flow-top .nm{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .flow-top .ch{width:58px;text-align:right;color:var(--muted);font-size:11px}
+  .flow-top .nv{width:74px;text-align:right;font-weight:700}
+  .flow-bar{height:4px;border-radius:99px;background:#1c2637;margin-top:5px;overflow:hidden}
+  .flow-bar i{display:block;height:100%;border-radius:99px;background:var(--up)}
+  .flow-bar.out i{background:var(--down)}
+  /* drawer analysis */
+  .d-score{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #1d2a40;border-radius:10px;background:#111a28;margin:14px 0}
+  .d-score .big{font-size:30px;font-weight:800;line-height:1}
+  .d-score .lab{font-size:11px;color:var(--muted)}
+  .dim{padding:8px 0;border-bottom:1px solid rgba(34,48,74,.45)}
+  .dim:last-child{border-bottom:none}
+  .dim-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+  .dim-top b{font-weight:600}
+  .dim-ev{font-size:11px;color:#a9b8ce;line-height:1.55}
+  .fin-table{width:100%;border-collapse:collapse;font-size:11px;min-width:0}
+  .fin-table th{text-align:right;color:var(--muted);font-weight:600;padding:5px 4px;border-bottom:1px solid var(--line)}
+  .fin-table th:first-child,.fin-table td:first-child{text-align:left}
+  .fin-table td{text-align:right;padding:5px 4px;border-bottom:1px solid rgba(34,48,74,.35)}
+  .pill{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:999px;background:#1b2433;border:1px solid #2c3a52;color:#b9c6da;margin:0 5px 5px 0}
+  .pill.warn{background:#3a1218;border-color:#7a2631;color:#ffb3b8}
   /* responsive */
   @media (max-width:1100px){
     .hero{grid-template-columns:1fr}
@@ -166,7 +206,8 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="logo">🐉</span> 青龙 <span class="sub">龙头战法仪表盘</span></div>
+  <div class="brand"><span class="logo">🐉</span> 青龙 <span class="sub">全景 + 龙头战法</span></div>
+  <nav class="tabs"><button class="tab active" data-view="short">龙头战法</button><button class="tab" data-view="overview">全景视图</button></nav>
   <div class="top-meta"><span id="dateLabel">—</span><span id="asOf"></span></div>
   <div class="top-actions">
     <label class="auto"><input type="checkbox" id="autoRefresh"> 60s 自动刷新</label>
@@ -175,6 +216,7 @@
 </header>
 
 <div class="wrap">
+  <div id="viewShort">
   <div class="banner" id="banner"></div>
 
   <div class="hero">
@@ -256,6 +298,26 @@
     <button class="btn" id="moreBtn">显示更多</button>
   </section>
 
+  </div><!-- /viewShort -->
+
+  <div id="viewOverview" style="display:none">
+    <div class="card summary" style="margin-top:18px">
+      <div class="headline" id="ovHeadline">加载中…</div>
+      <div class="lines" id="ovSub"></div>
+      <div class="actions"><button class="btn" id="ovRefresh">刷新全景</button></div>
+    </div>
+    <section><h2>指数 <span class="hint">20 / 60 日趋势 · MA20 位置</span></h2><div class="ov-grid" id="ovIndices"></div></section>
+    <section><h2>宏观 <span class="hint">最新已公布值 · 同比</span></h2><div class="ov-grid" id="ovMacro"></div><div class="muted" id="ovMacroNote" style="margin-top:8px"></div></section>
+    <section><h2>行业资金流 <span class="hint">主力净流入 / 净流出 · 亿元</span></h2>
+      <div class="flow-grid">
+        <div class="card flow-table"><h3>净流入 TOP</h3><div id="ovInflow"></div></div>
+        <div class="card flow-table"><h3>净流出 TOP</h3><div id="ovOutflow"></div></div>
+      </div>
+    </section>
+    <section><h2>短线温度 <span class="hint">与龙头战法视图同源</span></h2><div class="card" style="padding:14px 16px" id="ovSent"></div></section>
+    <div class="muted" id="ovErrors" style="margin-top:16px"></div>
+  </div><!-- /viewOverview -->
+
   <div class="muted" style="margin-top:22px" id="disclaimer"></div>
 </div>
 
@@ -274,6 +336,7 @@
   </div>
   <h4>数据</h4>
   <div class="muted" id="dNote">加载中…</div>
+  <div id="dAnalysis"></div>
 </aside>
 
 <script>
@@ -510,6 +573,7 @@ async function openStock(code){
     ];
     $('dKv').innerHTML = kv.map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
     $('dNote').textContent = '数据来自腾讯公开行情，延迟数秒；仅供参考。';
+    renderAnalysis(d);
     drawSpark((d.bars||[]).map(b=>b.close));
     $('dCopy').onclick = ()=>copyText(stockPrompt(q), $('dCopy'));
     $('dEastmoney').onclick = ()=>window.open(`https://quote.eastmoney.com/${/^(6|9)/.test(code)?'sh':'sz'}${code}.html`,'_blank');
@@ -545,7 +609,141 @@ function agentPrompt(){
   return `用青龙 MCP 做今日 A 股复盘：${d.date}，情绪 ${s.heat_label}(${s.heat_score})，涨停 ${s.limit_up_count}、跌停 ${s.limit_down_count}、炸板率 ${s.broken_board_rate_percent}%，最高 ${s.max_boards} 板。主线：${top}。${l?`总龙头候选：${l.name}(${l.boards}板, ${l.industry})。`:''}请按“情绪→板块→梯队→龙头→风险”的顺序分析，并给出明日观察清单。只做研究，不构成投资建议。`;
 }
 
+let overviewLoaded = false;
+
+async function loadOverview(refresh=false){
+  $('ovHeadline').textContent='加载中…';
+  $('ovErrors').textContent='';
+  try{
+    const r = await fetch('/api/overview' + (refresh?'?refresh=1':''));
+    const d = await r.json();
+    if(!r.ok || d.error) throw new Error(d.error||('HTTP '+r.status));
+    S.overview = d; overviewLoaded = true;
+    renderOverview(d);
+  }catch(e){
+    $('ovHeadline').textContent='全景加载失败：'+e.message;
+  }
+}
+
+function renderOverview(d){
+  $('ovHeadline').textContent = d.headline || '—';
+  $('asOf').textContent = '更新于 ' + (d.as_of||'');
+  $('ovSub').innerHTML = `<span>更新于 ${esc(d.as_of||'')}</span>`;
+
+  const idx = d.indices || [];
+  $('ovIndices').innerHTML = idx.map(x=>`
+    <div class="card ov-card">
+      <div class="k"><span>${esc(x.name)}</span><span>${x.above_ma20===undefined?'':(x.above_ma20?'MA20上':'MA20下')}</span></div>
+      <div class="v">${fmt(x.price)}<small class="${cls(x.change_percent)}">${pct(x.change_percent)}</small></div>
+      <div class="s">20日 ${pct(x.pct_20d)} · 60日 ${pct(x.pct_60d)}</div>
+    </div>`).join('') || '<div class="muted">暂无指数数据</div>';
+
+  const m = (d.macro && d.macro.indicators) || {};
+  const order = ['cpi','ppi','pmi','m2','gdp'];
+  $('ovMacro').innerHTML = order.map(k=>{
+    const it = m[k]; if(!it) return '';
+    if(it.error) return `<div class="card ov-card"><div class="k"><span>${esc(it.label)}</span></div><div class="v">—</div><div class="s">${esc(it.error)}</div></div>`;
+    const v = it.latest ? it.latest.value : null;
+    const dv = it.delta;
+    return `<div class="card ov-card">
+      <div class="k"><span>${esc(it.label)}</span><span>${esc((it.latest||{}).period||'')}</span></div>
+      <div class="v">${v===null?'—':fmt(v)}<small>${esc(it.unit||'')}</small></div>
+      <div class="s">较上期 <span class="${dv>0?'up':dv<0?'down':'flat'}">${dv===null?'—':(dv>0?'+':'')+fmt(dv)}</span></div>
+    </div>`;
+  }).join('') || '<div class="muted">暂无宏观数据</div>';
+  $('ovMacroNote').textContent = (d.macro && d.macro.note) || '';
+
+  const flow = d.industry_flow || {};
+  const all = [...(flow.inflow||[]), ...(flow.outflow||[])];
+  const maxAbs = Math.max(1, ...all.map(x=>Math.abs(Number(x.main_net_100m_cny)||0)));
+  const rows = (list, out) => (list||[]).map(x=>{
+    const v = Number(x.main_net_100m_cny)||0;
+    return `<div class="flow-row">
+      <div class="flow-top"><span class="nm">${esc(x.name)}</span><span class="ch">${pct(x.change_percent)}</span>
+      <span class="nv ${cls(v)}">${v>0?'+':''}${fmt(v)}亿</span></div>
+      <div class="flow-bar ${out?'out':''}"><i style="width:${Math.max(2,Math.abs(v)/maxAbs*100)}%"></i></div>
+    </div>`;
+  }).join('') || '<div class="muted">暂无数据</div>';
+  $('ovInflow').innerHTML = rows(flow.inflow,false);
+  $('ovOutflow').innerHTML = rows(flow.outflow,true);
+
+  const s = d.sentiment, l = (d.leaders && d.leaders.leaders) || [];
+  $('ovSent').innerHTML = s ? `
+    <div class="kv" style="margin:0 0 10px">
+      <div><div class="k">情绪</div><div class="v">${esc(s.heat_label)} ${s.heat_score}</div></div>
+      <div><div class="k">涨停 / 跌停</div><div class="v">${s.limit_up_count} / ${s.limit_down_count}</div></div>
+      <div><div class="k">炸板率 / 最高板</div><div class="v">${fmt(s.broken_board_rate_percent)}% / ${s.max_boards}</div></div>
+    </div>
+    <div>${l.map(x=>`<span class="pill">${esc(x.name)} · ${x.boards}板 · ${esc(x.industry||'—')}</span>`).join('') || '<span class="muted">暂无龙头候选</span>'}</div>` : '<div class="muted">暂无情绪数据</div>';
+
+  const errs = Object.entries(d.errors||{});
+  $('ovErrors').textContent = errs.length ? '部分数据不可用：' + errs.map(([k,v])=>`${k}（${v}）`).join('；') : '';
+}
+
+function renderAnalysis(d){
+  const a = d.analysis;
+  if(!a){ $('dAnalysis').innerHTML = `<div class="muted" style="margin-top:12px">深度分析不可用：${esc(d.analysis_error||'—')}</div>`; return; }
+  const p=a.profile, t=a.technicals, s=a.score, f=a.fund_flow, fin=a.financials, ind=a.industry;
+  const dims = s && s.dimensions ? Object.entries(s.dimensions) : [];
+  const names = {trend:'趋势',fund:'资金',profit:'盈利',growth:'成长',valuation:'估值'};
+  const dimHtml = dims.map(([k,x])=>`
+    <div class="dim">
+      <div class="dim-top"><b>${names[k]||k}</b><span>${fmt(x.score,1)} / 100 · 权重 ${(x.weight*100).toFixed(0)}%</span></div>
+      <div class="bar" style="width:100%"><i style="width:${Math.max(2,Math.min(100,x.score))}%"></i></div>
+      <div class="dim-ev">${(x.evidence||[]).map(esc).join('；')}</div>
+    </div>`).join('');
+
+  const sums = (f && f.sum) || {};
+  const flowHtml = ['d5','d10','d20'].map(k=>{
+    const x = sums[k] || {};
+    return `<span class="pill ${Number(x.main_net_100m_cny)<0?'warn':''}">${k.slice(1)}日 ${Number(x.main_net_100m_cny||0)>0?'+':''}${fmt(x.main_net_100m_cny)}亿 · 占比 ${fmt(x.main_net_ratio_avg_percent)}%</span>`;
+  }).join('');
+
+  const rows = ((fin && fin.items) || []).slice(0,4).map(x=>`<tr>
+    <td>${esc(x.period||'')}</td>
+    <td>${fmt(x.revenue_100m_cny)}</td>
+    <td class="${cls(x.revenue_yoy_percent)}">${pct(x.revenue_yoy_percent)}</td>
+    <td>${fmt(x.net_profit_100m_cny)}</td>
+    <td class="${cls(x.net_profit_yoy_percent)}">${pct(x.net_profit_yoy_percent)}</td>
+    <td>${fmt(x.roe_percent)}%</td>
+  </tr>`).join('') || '<tr><td colspan="6" class="muted">暂无财报数据</td></tr>';
+
+  const indHtml = ind && ind.industry ? `
+    <span class="pill">${esc(ind.industry.name)}</span>
+    <span class="pill">市值排名 ${ind.rank_by_market_cap||'—'}/${ind.member_count||'—'}</span>
+    <span class="pill">板块 ${pct(ind.industry_change_percent)}</span>
+    <span class="pill">行业PE中位 ${fmt(ind.industry_pe_median)}</span>
+    <span class="pill">PE分位 ${fmt(ind.pe_percentile_in_industry)}%</span>` : '<span class="muted">未找到行业归属</span>';
+
+  const techHtml = [
+    ['MA20',fmt(t.ma20)],['MA60',fmt(t.ma60)],['20日',pct(t.pct_20d)],['60日',pct(t.pct_60d)],
+    ['距60日高',pct(t.distance_to_high_60d_percent)],['量比',fmt(t.volume_ratio_5d)],
+  ].map(([k,v])=>`<span class="pill">${k} ${v}</span>`).join('');
+
+  $('dAnalysis').innerHTML = `
+    <h4>观察分（证据加权，不含预测）</h4>
+    <div class="d-score"><div class="big">${s?fmt(s.total,1):'—'}</div><div><div class="lab">${esc(s?s.label:'')}</div><div class="lab">${esc(s?s.note:'')}</div></div></div>
+    ${dimHtml}
+    <h4>资金流</h4><div>${flowHtml}</div>
+    <h4>财务（累计口径，亿元）</h4>
+    <div class="table-wrap" style="border:none;background:transparent">
+      <table class="fin-table"><thead><tr><th>报告期</th><th>营收</th><th>同比</th><th>净利</th><th>同比</th><th>ROE</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    <h4>行业地位</h4><div>${indHtml}</div>
+    <h4>技术位置</h4><div>${techHtml}</div>
+    <h4>风险提示</h4><div>${(a.risk_flags||[]).map(x=>`<span class="pill warn">${esc(x)}</span>`).join('') || '<span class="muted">未触发规则</span>'}</div>
+    <div class="muted" style="margin-top:10px">${esc(a.disclaimer||'')}</div>`;
+}
+
 // events
+document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b===btn));
+  const v=btn.dataset.view;
+  $('viewShort').style.display = v==='short' ? '' : 'none';
+  $('viewOverview').style.display = v==='overview' ? '' : 'none';
+  if(v==='overview' && !overviewLoaded) loadOverview();
+});
+$('ovRefresh').onclick=()=>loadOverview(true);
 $('refreshBtn').onclick=()=>load(true);
 $('autoRefresh').onchange=(e)=>{
   if(S.timer){clearInterval(S.timer);S.timer=null;}
@@ -565,6 +763,12 @@ $('overlay').onclick=closeDrawer;
 document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeDrawer();});
 
 load();
+const autoStock = new URLSearchParams(location.search).get('stock');
+if(autoStock) setTimeout(()=>openStock(autoStock), 400);
+if(location.hash === '#overview'){
+  const b=document.querySelector('.tab[data-view="overview"]');
+  if(b) b.click();
+}
 </script>
 </body>
 </html>

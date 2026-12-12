@@ -4,8 +4,8 @@
     "niuheilong"
   ],
   "name": "stock-mcp-server",
-  "description": "Real-time mainland China A-share data, market analysis and a local 龙头战法 dashboard for AI agents",
-  "version": "5.2.0",
+  "description": "A-share research system for AI agents: panoramic macro, industry-flow, fundamental and capital-flow analysis, plus short-term 龙头战法 sentiment and leader scoring",
+  "version": "6.0.0",
   "author": {
     "name": "niuheilong",
     "url": "https://github.com/niuheilong"
@@ -78,6 +78,30 @@
     {
       "name": "get_market_sentiment",
       "description": "Limit-up/down counts, broken-board rate, heat score"
+    },
+    {
+      "name": "get_market_overview",
+      "description": "Panorama: indices, industry flow, macro, sentiment and top leaders"
+    },
+    {
+      "name": "get_macro_snapshot",
+      "description": "CPI / PPI / PMI / M2 / GDP with short history"
+    },
+    {
+      "name": "get_industry_flow",
+      "description": "Industry boards ranked by main-force net inflow / outflow"
+    },
+    {
+      "name": "get_stock_analysis",
+      "description": "One stock: quote, technicals, flow, financials, industry rank, score"
+    },
+    {
+      "name": "get_financials",
+      "description": "Revenue, profit, YoY, ROE, margins and debt ratio"
+    },
+    {
+      "name": "get_fund_flow",
+      "description": "Daily main / super-large / large / medium / small net flow"
     }
   ],
   "installation": {

@@ -9,10 +9,13 @@ belong to **your** account with that provider.
 
 | Source | What it covers | Auth | Free tier | Paid tier | Adapter |
 |---|---|---|---|---|---|
-| **Eastmoney push2** | Full-market ranking, limit-up / broken-board / limit-down pools, sentiment | none | Yes, no key; per-IP rate limit | No official paid tier for these public endpoints | `qinglong.eastmoney` |
+| **Eastmoney push2** | Full-market ranking, limit-up / broken-board / limit-down pools, sentiment, industry flow | none | Yes, no key; per-IP rate limit | No official paid tier for these public endpoints | `qinglong.eastmoney`, `qinglong.analysis` |
+| **Eastmoney datacenter** | Financial statements, core themes, CPI/PPI/PMI/M2/GDP | none | Yes, no key; per-IP rate limit | No official paid tier | `qinglong.analysis` |
+| **同花顺 数据中心** | Industry fund flow (net amount only) — fallback when Eastmoney flow is limited | none (public page) | Yes, public page | Formal API requires a contract | `qinglong.analysis` fallback |
 | **Tencent qt.gtimg** | Real-time quotes, K-line, ticker search, indices | none | Yes, no key; per-IP rate limit | No official paid tier | `qinglong.api` |
 | **Sina hq.sinajs** | Real-time quotes (fallback) | none | Yes, no key; per-IP rate limit | No official paid tier | optional, not bundled |
 | **TDX / pytdx** | Quotes, K-line, financials, blocks | none (local TDX server) | Free if you run TDX yourself | None | optional, not bundled |
+| **Sina hq.sinajs** | Real-time quotes (fallback) | none | Yes, no key | None | optional, not bundled |
 | **THS iFinD / 问财** | Full market, financials, sectors, Level-2, NL screening | account / API key | Trial only | Yes — contract with 同花顺 | optional, not bundled |
 | **AKShare** | Aggregated quotes / financials / sectors | none | Yes | None | optional, not bundled |
 | **Tushare Pro** | Quotes, financials, index, fundamentals | token | Points-based | Yes | optional, not bundled |
@@ -32,18 +35,35 @@ currently require `source="eastmoney"`. Quote/K-line tools use Tencent. If an
 adapter is not implemented, the tool returns a clear error instead of silently
 using another provider.
 
+## Latency and calculation caveats
+
+| Data | Typical latency | Caveat |
+|---|---|---|
+| Quotes / K-line (Tencent) | seconds | not exchange-grade; no Level-2 |
+| Limit-up / broken-board pools (Eastmoney push2ex) | seconds | pool updates during the session |
+| Full-market ranking / industry flow (Eastmoney push2) | seconds | per-IP throttle; can return empty |
+| Industry flow fallback (同花顺) | seconds | **different methodology**: net amount only, no super-large/large split |
+| Financial statements (Eastmoney datacenter) | report publication lag | year-to-date cumulative, not single quarter |
+| Macro (Eastmoney datacenter) | release lag | latest value may be last month/quarter; always cite `period` |
+
+Never add or rank numbers from two different sources without saying so. The
+response always carries `source`; surface it in the answer.
+
 ## What happens when a quota runs out
 
 Eastmoney returns empty responses when it throttles an IP. Qinglong:
 
 1. caches pool data for 60 seconds and rankings for 30 seconds;
 2. throttles requests to roughly one every 350 ms;
-3. retries twice with backoff;
-4. then raises `QuotaError` with an actionable message.
+3. retries up to three times with backoff;
+4. for industry flow, falls back to the 同花顺 page and labels `source="10jqka"`;
+5. for quotes/K-lines, falls back to the other configured quote adapter;
+6. otherwise raises `QuotaError` with an actionable message.
 
 The agent should then tell the user which source failed and suggest either
 waiting, switching to another configured source, or using a paid plan / local
-TDX server. **Qinglong never invents numbers to fill the gap.**
+TDX server. If the source switched (e.g. Eastmoney → 同花顺), say so explicitly.
+**Qinglong never invents numbers to fill the gap.**
 
 ## Add your own adapter
 

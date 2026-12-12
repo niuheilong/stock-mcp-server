@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 
 from mcp.server.fastmcp import FastMCP
 
-from qinglong import api, eastmoney, sources
+from qinglong import analysis, api, eastmoney, sources
 
 mcp = FastMCP(
     "qinglong-a-share",
@@ -28,6 +28,12 @@ mcp = FastMCP(
         "ranking, limit-up pools and sentiment come from Eastmoney public "
         "endpoints. Data sources are bring-your-own: call get_data_sources to "
         "see coverage and quota limits. Never fabricate missing data. "
+        "Two layers are available: (1) panoramic macro / industry / stock "
+        "fundamental analysis via get_market_overview, get_stock_analysis, "
+        "get_financials, get_fund_flow and get_industry_flow; (2) short-term "
+        "limit-up / dragon-leader analysis via get_market_sentiment, "
+        "get_dragon_leaders and get_sector_strength. Every score must be "
+        "explained with its evidence; missing data stays missing. "
         "For research only — never present output as investment advice."
     ),
 )
@@ -172,6 +178,58 @@ def get_market_sentiment(date: str = "", source: str = "eastmoney") -> Dict[str,
     height, consecutive/first-board counts and a 0-100 heat score."""
     _eastmoney_only(source)
     return eastmoney.get_market_sentiment(date=date or None)
+
+
+
+@mcp.tool()
+def get_market_overview() -> Dict[str, Any]:
+    """Panoramic market view: indices with 20/60-day trend, industry capital
+    flow (in/out), macro snapshot (CPI/PPI/PMI/M2/GDP), market sentiment and
+    the top dragon leaders. Use this before any stock-level work."""
+    return analysis.get_market_overview()
+
+
+@mcp.tool()
+def get_macro_snapshot(periods: int = 6) -> Dict[str, Any]:
+    """Latest CPI / PPI / PMI / M2 / GDP with a short history.
+
+    Args:
+        periods: number of published periods per indicator, 2-12.
+    """
+    return analysis.get_macro_snapshot(periods=periods)
+
+
+@mcp.tool()
+def get_industry_flow(top: int = 12) -> Dict[str, Any]:
+    """Industry boards ranked by main-force net inflow and outflow (亿元)."""
+    return analysis.get_industry_flow(top=top)
+
+
+@mcp.tool()
+def get_stock_analysis(code: str, days: int = 20) -> Dict[str, Any]:
+    """One stock, every angle: quote, valuation, technicals, capital flow,
+    financials, industry position and a transparent observation score.
+
+    Args:
+        code: Ticker such as "600519" or "600519.SH".
+        days: capital-flow lookback window, 1-120.
+    """
+    return analysis.get_stock_analysis(code, days=days)
+
+
+@mcp.tool()
+def get_financials(code: str, periods: int = 8) -> Dict[str, Any]:
+    """Reported revenue / net profit / YoY / ROE / margins / debt ratio for
+    the latest periods (A-share reports are year-to-date cumulative)."""
+    return analysis.get_financials(code, periods=periods)
+
+
+@mcp.tool()
+def get_fund_flow(code: str, days: int = 20) -> Dict[str, Any]:
+    """Daily main-force / super-large / large / medium / small net flow for one
+    stock, plus 5/10/20-day totals."""
+    return analysis.get_fund_flow(code, days=days)
+
 
 
 def main() -> None:

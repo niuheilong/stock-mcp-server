@@ -4,6 +4,16 @@
 `http://127.0.0.1:8765`). It is a **view layer** over the same functions the
 MCP server exposes; no data leaves the machine and no extra service is needed.
 
+## Two tabs
+
+- **龙头战法** — the short-term flow below.
+- **全景视图** — indices (20/60-day, MA20), macro (CPI/PPI/PMI/M2/GDP),
+  industry capital flow (in/out), and short-term temperature.
+
+The stock drawer now carries the panoramic layer: 5/10/20-day capital flow,
+recent financials, industry rank, a five-dimension observation score with its
+evidence, and rule-based risk flags.
+
 ## What it answers, in one scroll
 
 1. **How is the market?** — heat score 0–100, limit-up/down counts,
@@ -43,9 +53,11 @@ Tencent quotes/K-line ───────> qinglong.api ───────�
                                       └──> MCP server (same functions)
 ```
 
-- `qinglong/dashboard.py` — HTTP server, `/api/dashboard`, `/api/stock`.
+- `qinglong/dashboard.py` — HTTP server, `/api/dashboard`, `/api/overview`,
+  `/api/stock`.
 - `dashboard/index.html` — one file, vanilla JS/CSS, no build step.
-- Cache: 30 s for the dashboard payload and each stock detail.
+- Cache: 30 s for the short-term payload, 120 s for the overview and each
+  stock deep-dive (the deep-dive makes several upstream calls).
 
 ## Run
 
@@ -60,7 +72,10 @@ python -m qinglong.dashboard --port 8765 --no-open
 ## Limits (honest)
 
 - Data is delayed by seconds; not exchange-grade.
-- No news, announcements, financial statements or Level-2.
+- No news, announcements, Level-2 or intraday tick data.
+- Financial statements are year-to-date cumulative, not single-quarter.
+- Industry flow may fall back to 同花顺 when Eastmoney is rate-limited; the
+  source is shown in the API response, and the two methodologies are not mixed.
 - Eastmoney/Tencent are public endpoints and may rate-limit; the page shows a
   clear error instead of inventing numbers.
 - Research only, not investment advice.

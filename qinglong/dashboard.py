@@ -3,8 +3,9 @@
 Run:  qinglong-dashboard  (or python -m qinglong.dashboard)
 Open: http://127.0.0.1:8765
 
-The page is a thin view layer over the same functions the MCP server exposes:
-sentiment -> limit-up pool -> sectors -> dragon leaders -> top 200.
+The page is a thin view layer over the same functions the MCP server exposes.
+Two views: short-term (sentiment -> limit-up pool -> sectors -> dragon leaders
+-> top 200) and panoramic (macro -> industry flow -> indices -> leaders).
 No extra dependencies; stdlib http.server only.
 """
 
@@ -20,17 +21,19 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 
-from qinglong import api, eastmoney
+from qinglong import analysis, api, eastmoney
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "dashboard" / "index.html"
 _CACHE: Dict[str, tuple[float, Any]] = {}
 _TTL = 30
+_OVERVIEW_TTL = 120
+_STOCK_TTL = 120
 
 
-def _cached(key: str, builder):
+def _cached(key: str, builder, ttl: int = _TTL):
     hit = _CACHE.get(key)
-    if hit and time.time() - hit[0] < _TTL:
+    if hit and time.time() - hit[0] < ttl:
         return hit[1]
     value = builder()
     _CACHE[key] = (time.time(), value)
@@ -47,7 +50,12 @@ def _ladder(pool: Dict[str, Any]):
     ]
 
 
-def _summary(sent: Dict[str, Any], sectors: Dict[str, Any], leaders: Dict[str, Any]):
+def _summary(
+    sent: Dict[str, Any],
+    sectors: Dict[str, Any],
+    leaders: Dict[str, Any],
+    warnings: Optional[list] = None,
+):
     top = sectors["sectors"][:3]
     sector_txt = "；".join(f"{s['industry']} {s['limit_up_count']}家" for s in top) or "暂无"
     leader = leaders["leaders"][0] if leaders["leaders"] else None
@@ -61,6 +69,8 @@ def _summary(sent: Dict[str, Any], sectors: Dict[str, Any], leaders: Dict[str, A
         f"主线：{sector_txt}",
         f"总龙头：{leader_txt}",
     ]
+    for item in warnings or []:
+        lines.append(f"提示：{item}")
     if sent["broken_board_rate_percent"] >= 30:
         lines.append("风险：炸板率偏高，追高需谨慎。")
     elif sent["heat_label"] in ("冰点", "偏冷"):
@@ -77,7 +87,12 @@ def build_dashboard(date: Optional[str] = None, refresh: bool = False) -> Dict[s
         pool = eastmoney.get_limit_up_pool(date=day, min_boards=1, limit=200)
         sectors = eastmoney.get_sector_strength(date=day, top=12)
         leaders = eastmoney.get_dragon_leaders(date=day, top=12, min_boards=2)
-        top = eastmoney.get_market_top(limit=200, sort="change", board="all")
+        warnings = []
+        try:
+            top = eastmoney.get_market_top(limit=200, sort="change", board="all")
+        except Exception as exc:
+            top = {"items": [], "total": None}
+            warnings.append(f"排行榜暂不可用（东方财富限流，稍后重试）：{str(exc)[:40]}…")
         try:
             indices = api.get_index_quotes()
         except Exception:
@@ -101,12 +116,13 @@ def build_dashboard(date: Optional[str] = None, refresh: bool = False) -> Dict[s
                 "sample_amount_100m": sample_amount,
             },
             "indices": [x for x in indices if "error" not in x],
-            "summary": _summary(sent, sectors, leaders),
+            "summary": _summary(sent, sectors, leaders, warnings),
             "sectors": sectors["sectors"],
             "ladder": _ladder(pool),
             "leaders": leaders["leaders"],
             "top": top["items"],
             "pool": pool["items"],
+            "warnings": warnings,
             "disclaimer": "数据来自公开接口，延迟数秒；仅供研究，不构成投资建议。",
         }
 
@@ -115,24 +131,39 @@ def build_dashboard(date: Optional[str] = None, refresh: bool = False) -> Dict[s
     return _cached(key, build)
 
 
+def build_overview(refresh: bool = False) -> Dict[str, Any]:
+    key = "overview"
+
+    def build():
+        return analysis.get_market_overview()
+
+    if refresh:
+        _CACHE.pop(key, None)
+    return _cached(key, build, _OVERVIEW_TTL)
+
+
 def stock_detail(code: str, refresh: bool = False) -> Dict[str, Any]:
     key = f"stock:{code}"
 
     def build():
         quote = api.get_quote(code)
         try:
-            bars = api.get_kline(code, period="day", count=20)["bars"]
-        except Exception:
-            bars = []
-        return {"quote": quote, "bars": bars}
+            deep = analysis.get_stock_analysis(code)
+        except Exception as exc:
+            return {"quote": quote, "bars": [], "analysis": None, "analysis_error": str(exc)}
+        return {
+            "quote": quote,
+            "bars": deep.get("bars") or [],
+            "analysis": deep,
+        }
 
     if refresh:
         _CACHE.pop(key, None)
-    return _cached(key, build)
+    return _cached(key, build, _STOCK_TTL)
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "QinglongDashboard/5.2"
+    server_version = "QinglongDashboard/6.0"
 
     def _json(self, obj: Any, status: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8")
@@ -169,6 +200,10 @@ class Handler(BaseHTTPRequestHandler):
                 date = (qs.get("date") or [""])[0] or None
                 refresh = (qs.get("refresh") or ["0"])[0] == "1"
                 self._json(build_dashboard(date=date, refresh=refresh))
+                return
+            if parsed.path == "/api/overview":
+                refresh = (qs.get("refresh") or ["0"])[0] == "1"
+                self._json(build_overview(refresh=refresh))
                 return
             if parsed.path == "/api/stock":
                 code = (qs.get("code") or [""])[0]
