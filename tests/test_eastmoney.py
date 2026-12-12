@@ -57,6 +57,32 @@ class TestScoring(unittest.TestCase):
         self.assertIsInstance(r["reasons"], list)
 
 
+class TestPoolItemUnits(unittest.TestCase):
+    def test_units_match_quote(self):
+        row = {
+            "c": "000721", "n": "西安饮食", "p": 9140, "zdp": 9.99, "lbc": 5,
+            "zttj": {"days": 8, "ct": 6}, "fbt": 92500, "lbt": 92500,
+            "fund": 372000000, "zbc": 0, "hs": 2.93,
+            "amount": 137000000, "ltsz": 4683000000, "hybk": "酒店餐饮",
+        }
+        item = eastmoney._zt_item(row)
+        self.assertEqual(item["price"], 9.14)          # p is price * 1000
+        self.assertEqual(item["turnover_percent"], 2.93)  # hs is already percent
+        self.assertEqual(item["seal_amount_100m_cny"], 3.72)
+        self.assertEqual(item["float_cap_100m_cny"], 46.83)
+        self.assertEqual(item["first_seal_time"], "09:25:00")
+
+
+class TestSectorBreadth(unittest.TestCase):
+    def test_lone_limit_up_gets_no_breadth_credit(self):
+        item = make_item(boards=2)
+        self.assertEqual(
+            eastmoney.score_leader(item, 2)["score"]
+            - eastmoney.score_leader(item, 1)["score"],
+            4.0,
+        )
+
+
 class TestSourceRegistry(unittest.TestCase):
     def test_default_order(self):
         with mock.patch.dict(os.environ, {}, clear=False):

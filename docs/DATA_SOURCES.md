@@ -39,10 +39,10 @@ using another provider.
 
 | Data | Typical latency | Caveat |
 |---|---|---|
-| Quotes / K-line (Tencent) | seconds | not exchange-grade; no Level-2 |
+| Quotes / K-line (Tencent) | seconds | not exchange-grade; no Level-2; check `adjust_applied` for qfq/hfq fallback |
 | Limit-up / broken-board pools (Eastmoney push2ex) | seconds | pool updates during the session |
 | Full-market ranking / industry flow (Eastmoney push2) | seconds | per-IP throttle; can return empty |
-| Industry flow fallback (同花顺) | seconds | **different methodology**: net amount only, no super-large/large split |
+| Industry flow fallback (同花顺) | seconds | **different methodology**: net amount only, no super-large/large split (`has_breakdown=false`) |
 | Financial statements (Eastmoney datacenter) | report publication lag | year-to-date cumulative, not single quarter |
 | Macro (Eastmoney datacenter) | release lag | latest value may be last month/quarter; always cite `period` |
 

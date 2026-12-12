@@ -194,8 +194,13 @@
   }
   @media (max-width:680px){
     .wrap{padding:12px}
-    .topbar{flex-wrap:wrap;gap:8px}
+    .topbar{display:flex;flex-wrap:wrap;gap:8px}
+    .tabs{order:3;flex:1 0 100%}
+    .top-actions{position:absolute;right:12px;top:12px;margin:0}
     .top-meta{display:none}
+    .top-actions .auto{display:none}
+    .tabs .tab{padding:6px 10px}
+    .summary .headline{white-space:normal;font-size:14px;line-height:1.5;width:100%;max-width:100%;overflow-wrap:anywhere}
     .stats{grid-template-columns:repeat(2,1fr)}
     .sector-grid{grid-template-columns:1fr}
     .summary{flex-direction:column;align-items:flex-start}
@@ -345,10 +350,15 @@ const S = {data:null, sort:'change', board:'all', q:'', sector:null, shown:50, t
   fLeader:false, fEarly:false, fNoBreak:false, fSeal:false};
 
 const fmt = (n, d=2) => (n===null||n===undefined||Number.isNaN(Number(n))) ? '—' : Number(n).toFixed(d);
-const pct = (n) => (n===null||n===undefined) ? '—' : (Number(n)>0?'+':'') + Number(n).toFixed(2) + '%';
+const pct = (n) => {
+  if(n===null||n===undefined) return '—';
+  const v=Number(n);
+  return Number.isNaN(v) ? '—' : (v>0?'+':'') + v.toFixed(2) + '%';
+};
 const amt = (n) => {
   if(n===null||n===undefined) return '—';
   const v=Number(n);
+  if(Number.isNaN(v)) return '—';
   if(v>=10000) return (v/10000).toFixed(2)+'万亿';
   if(v>=1) return v.toFixed(2)+'亿';
   return (v*10000).toFixed(0)+'万';

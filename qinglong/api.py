@@ -158,7 +158,12 @@ def get_kline(code: str, period: str = "day", count: int = 60, adjust: str = "qf
 
     node = (payload.get("data") or {}).get(symbol) or {}
     key = f"{adjust}{period}" if adjust else period
-    rows = node.get(key) or node.get(period) or []
+    applied = adjust or "none"
+    rows = node.get(key) or []
+    if not rows and adjust:
+        # Upstream may omit the adjusted series; fall back to raw, but say so.
+        rows = node.get(period) or []
+        applied = "none" if rows else applied
     if not rows:
         raise QinglongError(f"未获取到 {symbol} 的 {period} K线数据")
 
@@ -180,6 +185,7 @@ def get_kline(code: str, period: str = "day", count: int = 60, adjust: str = "qf
         "symbol": symbol,
         "period": period,
         "adjust": adjust or "none",
+        "adjust_applied": applied,
         "count": len(bars),
         "bars": bars,
     }

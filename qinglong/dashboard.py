@@ -26,17 +26,20 @@ from qinglong import analysis, api, eastmoney
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "dashboard" / "index.html"
 _CACHE: Dict[str, tuple[float, Any]] = {}
+_CACHE_LOCK = threading.Lock()
 _TTL = 30
 _OVERVIEW_TTL = 120
 _STOCK_TTL = 120
 
 
 def _cached(key: str, builder, ttl: int = _TTL):
-    hit = _CACHE.get(key)
-    if hit and time.time() - hit[0] < ttl:
-        return hit[1]
+    with _CACHE_LOCK:
+        hit = _CACHE.get(key)
+        if hit and time.time() - hit[0] < ttl:
+            return hit[1]
     value = builder()
-    _CACHE[key] = (time.time(), value)
+    with _CACHE_LOCK:
+        _CACHE[key] = (time.time(), value)
     return value
 
 

@@ -38,6 +38,11 @@ FFLOW_URL = "https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
 STOCK_URL = "https://push2.eastmoney.com/api/qt/stock/get"
 CLIST_URL = eastmoney.CLIST_URL
 
+# Eastmoney single-stock fields:
+#   f43 price*100, f60 prev close*100, f170 change%*100, f47 volume (lots),
+#   f48 amount (yuan), f50 volume ratio, f116/f117 total/float cap (yuan),
+#   f162 PE(dynamic)*100, f167 PB*100, f173 ROE%, f127 industry,
+#   f128 region, f129 concepts (comma separated).
 STOCK_FIELDS = "f57,f58,f43,f60,f170,f47,f48,f50,f116,f117,f162,f167,f173,f127,f128,f129"
 MEMBER_FIELDS = "f12,f14,f2,f3,f9,f20,f23"
 
@@ -53,6 +58,7 @@ _STYLE_WORDS = (
 )
 
 _BOARD_CACHE: Tuple[float, List[Dict[str, Any]]] = (0.0, [])
+_THS_CACHE: Tuple[float, List[Dict[str, Any]]] = (0.0, [])
 
 
 class AnalysisError(Exception):
@@ -329,6 +335,10 @@ def _parse_ths_rows(html: str) -> List[Dict[str, Any]]:
 
 def _ths_industry_rows() -> List[Dict[str, Any]]:
     """Fallback: 同花顺 industry fund-flow table (90 industries, 2 pages)."""
+    global _THS_CACHE
+    stamp, cached = _THS_CACHE
+    if cached and _dt.datetime.now().timestamp() - stamp < 120:
+        return cached
     rows: List[Dict[str, Any]] = []
     for page in (1, 2):
         url = (
@@ -342,6 +352,7 @@ def _ths_industry_rows() -> List[Dict[str, Any]]:
         rows.extend(_parse_ths_rows(resp.content.decode("gbk", errors="ignore")))
     if not rows:
         raise AnalysisError("同花顺行业资金流页面解析失败")
+    _THS_CACHE = (_dt.datetime.now().timestamp(), rows)
     return rows
 
 
@@ -409,6 +420,7 @@ def get_industry_flow(top: int = 12) -> Dict[str, Any]:
 
     return {
         "source": source,
+        "has_breakdown": source == "eastmoney",
         "as_of": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "inflow": inflow,
         "outflow": outflow,
@@ -794,6 +806,9 @@ def _score_valuation(
         ev.append("PE 为负或缺失（可能亏损），估值参考失效")
     else:
         if pct is not None:
+            # When a percentile exists it *is* the score (linear, 10-90);
+            # this intentionally replaces the 50 baseline. PB and the industry
+            # median are context, not additional addends.
             score = _clamp(100 - pct, 10, 90)
             ev.append(f"PE {pe:.2f}，处于行业 {pct:.0f}% 分位（越低越便宜）")
         else:
@@ -904,7 +919,10 @@ def get_stock_analysis(code: str, days: int = 20) -> Dict[str, Any]:
                 "growth": {"score": round(growth_score, 1), "weight": weights["growth"], "evidence": growth_ev},
                 "valuation": {"score": round(valuation_score, 1), "weight": weights["valuation"], "evidence": valuation_ev},
             },
-            "note": "观察分只汇总已披露数据的强弱，不含预测，不构成买卖建议。",
+            "note": (
+                "观察分只汇总已披露数据的强弱，不含预测，不构成买卖建议；"
+                "财务指标为报告期累计口径。"
+            ),
         },
         "risk_flags": _risk_flags(technicals, flow, financials, profile, industry),
         "as_of": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),

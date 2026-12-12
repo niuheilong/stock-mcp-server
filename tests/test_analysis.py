@@ -97,6 +97,20 @@ class TestValuation(unittest.TestCase):
         )
         self.assertLess(score, 20)
 
+    def test_percentile_is_linear_score(self):
+        mid, _ = analysis._score_valuation(
+            {"pe_dynamic": 25, "pb": 3}, {"pe_percentile_in_industry": 50}
+        )
+        cheap, _ = analysis._score_valuation(
+            {"pe_dynamic": 10, "pb": 1}, {"pe_percentile_in_industry": 10}
+        )
+        rich, _ = analysis._score_valuation(
+            {"pe_dynamic": 80, "pb": 9}, {"pe_percentile_in_industry": 95}
+        )
+        self.assertEqual(mid, 50)
+        self.assertEqual(cheap, 90)
+        self.assertEqual(rich, 10)
+
     def test_negative_pe(self):
         score, ev = analysis._score_valuation(
             {"pe_dynamic": -5, "pb": 2}, {}

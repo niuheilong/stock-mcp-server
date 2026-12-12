@@ -28,6 +28,14 @@ ZB_POOL_URL = "https://push2ex.eastmoney.com/getTopicZBPool"
 DT_POOL_URL = "https://push2ex.eastmoney.com/getTopicDTPool"
 POOL_UT = "7eea3edcaed734bea9cbfc24409ed989"
 
+# Eastmoney field map used below (push2 / push2ex):
+#   f2/f43 price*100 (cents), f3/f170 change%*100, f6 amount (yuan),
+#   f8 turnover%, f12 code, f14 name, f20/f116 total cap (yuan),
+#   f21/f117 float cap (yuan), f100 industry.
+# Limit-up pool (push2ex): c code, n name, p price*1000, zdp change%,
+#   lbc consecutive boards, fbt/lbt first/last seal HHMMSS, fund seal (yuan),
+#   zbc break count, hs turnover%, amount (yuan), ltsz float cap (yuan), hybk industry.
+
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -444,10 +452,12 @@ def score_leader(item: Dict[str, Any], sector_limit_up_count: int) -> Dict[str, 
     amount = float(item.get("amount_100m_cny") or 0)
 
     board_score = min(boards, 10) / 10 * 30
-    sector_score = min(max(sector_limit_up_count, 1), 10) / 10 * 20
+    # A lone limit-up is not sector breadth: require at least 2 names.
+    sector_score = min(sector_limit_up_count, 10) / 10 * 20 if sector_limit_up_count >= 2 else 0
     seal_ratio = seal / float_cap if float_cap > 0 else 0
     seal_score = min(seal_ratio / 0.20, 1) * 20
 
+    # Auction limit-ups arrive as "09:25:00", so <= 09:30 is the auction bucket.
     if first <= "09:30:00":
         time_score = 10
     elif first <= "10:00:00":
