@@ -3,8 +3,9 @@
 ## 当前状态
 
 - 仓库：`/Users/laoniu/Projects/qinglong-mcp`
-- 分支：`feat/data-sources-dragon`（未 push，未合并 main）
+- 分支：`feat/data-sources-dragon` 已合并 `main` 并 push；tag `v6.0.0` 已发布
 - 版本：**6.0.0**（全景分析 + 龙头战法）
+- Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.0
 - 仪表盘：`http://127.0.0.1:8765`（`uv run qinglong-dashboard`）
 - Agensi 回信：已发 `joeri.brons@agensi.io`（2026-12-12 01:59），承诺 2–3 周内提交
 
@@ -60,8 +61,8 @@ uv run qinglong-dashboard --no-open        # http://127.0.0.1:8765
 ## 下一步
 
 1. ~~Claude Code 审核~~ 已完成：`REVIEW-6.0.0-claude.md`；两轮复审无新 P0。
-2. review diff → `git push -u origin feat/data-sources-dragon` / 合并 main。
-3. Agensi 上架 `skill/SKILL.md`，分类 Trading & Investing，定价 **$1** 试水。
+2. ~~push / 合并 main / tag v6.0.0~~ 已完成。
+3. Agensi 上架 `skill/SKILL.md`，分类 Trading & Investing，定价 **$1** 试水（文案见 `docs/AGENSI_LISTING.md`）。
 4. 第二期适配器：TDX（pytdx）/ 同花顺 iFinD（可选、用户自付配额）。
 5. 可选：板块晋级率、昨日涨停今日表现、龙虎榜。
 
