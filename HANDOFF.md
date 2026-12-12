@@ -59,7 +59,7 @@ uv run qinglong-dashboard --no-open        # http://127.0.0.1:8765
 
 ## 下一步
 
-1. 跑 Claude Code 审核（v6.0.0 代码本身，不是 listing），产出 `REVIEW-6.0.0-claude.md`。
+1. ~~Claude Code 审核~~ 已完成：`REVIEW-6.0.0-claude.md`；两轮复审无新 P0。
 2. review diff → `git push -u origin feat/data-sources-dragon` / 合并 main。
 3. Agensi 上架 `skill/SKILL.md`，分类 Trading & Investing，定价 **$1** 试水。
 4. 第二期适配器：TDX（pytdx）/ 同花顺 iFinD（可选、用户自付配额）。

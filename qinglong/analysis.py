@@ -980,8 +980,8 @@ def get_market_overview() -> Dict[str, Any]:
 
     headline: List[str] = []
     idx = (parts.get("indices") or [None])[0]
-    if idx:
-        headline.append(f"{idx.get('name')} {idx.get('change_percent'):+.2f}%")
+    if idx and idx.get("change_percent") is not None:
+        headline.append(f"{idx.get('name')} {idx['change_percent']:+.2f}%")
     sent = parts.get("sentiment")
     if sent:
         headline.append(
@@ -990,7 +990,8 @@ def get_market_overview() -> Dict[str, Any]:
     flow = parts.get("industry_flow") or {}
     if flow.get("inflow"):
         top = flow["inflow"][0]
-        headline.append(f"主力流入首位 {top['name']} {top['main_net_100m_cny']:+.1f} 亿")
+        if top.get("main_net_100m_cny") is not None:
+            headline.append(f"主力流入首位 {top['name']} {top['main_net_100m_cny']:+.1f} 亿")
 
     return {
         "as_of": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
