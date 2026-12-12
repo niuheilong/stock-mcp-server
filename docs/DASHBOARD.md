@@ -10,6 +10,9 @@ MCP server exposes; no data leaves the machine and no extra service is needed.
 - **全景视图** — indices (20/60-day, MA20), macro (CPI/PPI/PMI/M2/GDP),
   industry capital flow (in/out), and short-term temperature.
 
+The header shows the market phase (`休市（周末）` / `上午交易` / `已收盘` …) and
+the last trading day, so a weekend snapshot is never mistaken for live data.
+
 The stock drawer now carries the panoramic layer: 5/10/20-day capital flow,
 recent financials, industry rank, a five-dimension observation score with its
 evidence, and rule-based risk flags.

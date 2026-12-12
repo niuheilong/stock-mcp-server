@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 
-from qinglong import analysis, api, eastmoney
+from qinglong import analysis, api, eastmoney, market_calendar
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "dashboard" / "index.html"
@@ -91,21 +91,28 @@ def build_dashboard(date: Optional[str] = None, refresh: bool = False) -> Dict[s
         sectors = eastmoney.get_sector_strength(date=day, top=12)
         leaders = eastmoney.get_dragon_leaders(date=day, top=12, min_boards=2)
         warnings = []
+        market = market_calendar.status()
         try:
             top = eastmoney.get_market_top(limit=200, sort="change", board="all")
+        except eastmoney.MarketClosedError as exc:
+            top = {"items": [], "total": None}
+            warnings.append(str(exc))
         except Exception as exc:
             top = {"items": [], "total": None}
-            warnings.append(f"排行榜暂不可用（东方财富限流，稍后重试）：{str(exc)[:40]}…")
+            warnings.append(f"排行榜暂不可用：{str(exc)[:50]}…")
         try:
             indices = api.get_index_quotes()
         except Exception:
             indices = []
-        sample_amount = round(
-            sum((x.get("amount_100m_cny") or 0) for x in top["items"]), 1
+        sample_amount = (
+            round(sum((x.get("amount_100m_cny") or 0) for x in top["items"]), 1)
+            if top["items"]
+            else None
         )
         return {
             "date": day,
             "as_of": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "market": market,
             "sentiment": sent,
             "stats": {
                 "total_stocks": top.get("total"),
@@ -166,7 +173,7 @@ def stock_detail(code: str, refresh: bool = False) -> Dict[str, Any]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "QinglongDashboard/6.0"
+    server_version = "QinglongDashboard/6.0.1"
 
     def _json(self, obj: Any, status: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8")

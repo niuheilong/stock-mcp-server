@@ -30,7 +30,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
-from qinglong import api, eastmoney
+from qinglong import api, eastmoney, market_calendar
 
 DATACENTER = "https://datacenter-web.eastmoney.com/api/data/v1/get"
 SECURITIES = "https://datacenter.eastmoney.com/securities/api/data/v1/get"
@@ -109,8 +109,10 @@ def secucode(code: str) -> str:
     return f"{symbol[2:]}.{symbol[:2].upper()}"
 
 
-def _em_json(url: str, params: Dict[str, Any], ttl: int, key: str) -> Dict[str, Any]:
-    return eastmoney._get_json(url, params, ttl=ttl, key=key)
+def _em_json(
+    url: str, params: Dict[str, Any], ttl: int, key: str, attempts: int = 3
+) -> Dict[str, Any]:
+    return eastmoney._get_json(url, params, ttl=ttl, key=key, attempts=attempts)
 
 
 def _datacenter(
@@ -224,6 +226,7 @@ def _boards() -> List[Dict[str, Any]]:
     if cached and _dt.datetime.now().timestamp() - stamp < 3600:
         return cached
     rows: List[Dict[str, Any]] = []
+    attempts = 3 if market_calendar.status()["is_open"] else 1
     for page in range(1, 7):
         payload = _em_json(
             CLIST_URL,
@@ -240,6 +243,7 @@ def _boards() -> List[Dict[str, Any]]:
             },
             ttl=3600,
             key=f"boards:{page}",
+            attempts=attempts,
         )
         data = payload.get("data") or {}
         batch = eastmoney._list_of(data.get("diff"))
@@ -366,6 +370,7 @@ def get_industry_flow(top: int = 12) -> Dict[str, Any]:
     top = max(1, min(int(top), 30))
 
     def rank(po: int) -> List[Dict[str, Any]]:
+        attempts = 3 if market_calendar.status()["is_open"] else 1
         payload = _em_json(
             CLIST_URL,
             {
@@ -381,6 +386,7 @@ def get_industry_flow(top: int = 12) -> Dict[str, Any]:
             },
             ttl=60,
             key=f"indflow:{top}:{po}",
+            attempts=attempts,
         )
         return [
             {
@@ -413,9 +419,11 @@ def get_industry_flow(top: int = 12) -> Dict[str, Any]:
             key=lambda r: r["main_net_100m_cny"],
         )[:top]
         source = "10jqka"
+        state = market_calendar.status()
+        prefix = f"当前{state['label']}；" if not state["is_open"] else ""
         note = (
-            "东方财富板块资金流暂不可用，已回退到同花顺行业资金流（口径不同，"
-            f"仅净额，无超大单拆分）。原错误：{str(exc)[:120]}"
+            f"{prefix}东方财富板块资金流暂不可用，已回退到同花顺行业资金流"
+            f"（口径不同，仅净额，无超大单拆分）。原错误：{str(exc)[:120]}"
         )
 
     return {
@@ -925,6 +933,7 @@ def get_stock_analysis(code: str, days: int = 20) -> Dict[str, Any]:
             ),
         },
         "risk_flags": _risk_flags(technicals, flow, financials, profile, industry),
+        "market": market_calendar.status(),
         "as_of": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "disclaimer": "数据来自公开接口，可能延迟或有误；仅供研究，不构成投资建议。",
     }
@@ -972,6 +981,8 @@ def get_market_overview() -> Dict[str, Any]:
         parts["sentiment"] = eastmoney.get_market_sentiment()
     except Exception as exc:
         errors["sentiment"] = str(exc)
+
+    parts["market"] = market_calendar.status()
 
     try:
         parts["leaders"] = eastmoney.get_dragon_leaders(top=5, min_boards=2)

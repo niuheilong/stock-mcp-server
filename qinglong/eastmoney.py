@@ -22,6 +22,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
+from qinglong import market_calendar
+
 CLIST_URL = "https://push2.eastmoney.com/api/qt/clist/get"
 ZT_POOL_URL = "https://push2ex.eastmoney.com/getTopicZTPool"
 ZB_POOL_URL = "https://push2ex.eastmoney.com/getTopicZBPool"
@@ -70,6 +72,10 @@ class QuotaError(EastmoneyError):
     """Upstream refused service (rate limit / daily quota / IP block)."""
 
 
+class MarketClosedError(EastmoneyError):
+    """The market is closed; a market-wide endpoint may not serve data."""
+
+
 def _throttle() -> None:
     global _LAST_CALL
     wait = _MIN_INTERVAL - (time.time() - _LAST_CALL)
@@ -78,13 +84,15 @@ def _throttle() -> None:
     _LAST_CALL = time.time()
 
 
-def _get_json(url: str, params: Dict[str, Any], ttl: int, key: str) -> Dict[str, Any]:
+def _get_json(
+    url: str, params: Dict[str, Any], ttl: int, key: str, attempts: int = 3
+) -> Dict[str, Any]:
     cached = _CACHE.get(key)
     if cached and time.time() - cached[0] < ttl:
         return cached[1]
 
     last_error: Optional[Exception] = None
-    for attempt in range(3):
+    for attempt in range(max(1, attempts)):
         _throttle()
         try:
             resp = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
@@ -92,7 +100,7 @@ def _get_json(url: str, params: Dict[str, Any], ttl: int, key: str) -> Dict[str,
                 last_error = QuotaError(
                     "东方财富接口返回空响应（常见原因：请求过快被限流，或该 IP 被临时限制）。"
                 )
-                if attempt < 2:
+                if attempt < max(1, attempts) - 1:
                     time.sleep(1.5 * (attempt + 1))
                     continue
                 raise last_error
@@ -188,43 +196,55 @@ def get_market_top(limit: int = 200, sort: str = "change", board: str = "all") -
     total = None
     page_size = 100
     pages = (limit + page_size - 1) // page_size
-    for pn in range(1, pages + 1):
-        want = min(page_size, limit - len(items))
-        if want <= 0:
-            break
-        params = {
-            "pn": pn,
-            "pz": want,
-            "po": 1,
-            "np": 1,
-            "fltt": 2,
-            "invt": 2,
-            "fid": SORT_FIELDS[sort],
-            "fs": BOARD_FILTERS[board],
-            "fields": CLIST_FIELDS,
-        }
-        payload = _get_json(
-            CLIST_URL, params, ttl=30, key=f"top:{sort}:{board}:{limit}:{pn}"
-        )
-        data = payload.get("data") or {}
-        total = data.get("total", total)
-        rows = _list_of(data.get("diff"))
-        for row in rows:
-            items.append(
-                {
-                    "code": row.get("f12"),
-                    "name": row.get("f14"),
-                    "price": _num(row.get("f2")),
-                    "change_percent": _num(row.get("f3")),
-                    "amount_100m_cny": _div(row.get("f6"), 1e8),
-                    "turnover_percent": _num(row.get("f8")),
-                    "total_cap_100m_cny": _div(row.get("f20"), 1e8),
-                    "float_cap_100m_cny": _div(row.get("f21"), 1e8),
-                    "industry": row.get("f100") or None,
-                }
+    state = market_calendar.status()
+    attempts = 3 if state["is_open"] else 1
+    try:
+        for pn in range(1, pages + 1):
+            want = min(page_size, limit - len(items))
+            if want <= 0:
+                break
+            params = {
+                "pn": pn,
+                "pz": want,
+                "po": 1,
+                "np": 1,
+                "fltt": 2,
+                "invt": 2,
+                "fid": SORT_FIELDS[sort],
+                "fs": BOARD_FILTERS[board],
+                "fields": CLIST_FIELDS,
+            }
+            payload = _get_json(
+                CLIST_URL, params, ttl=30, key=f"top:{sort}:{board}:{limit}:{pn}",
+                attempts=attempts,
             )
-        if len(rows) < want:
-            break
+            data = payload.get("data") or {}
+            total = data.get("total", total)
+            rows = _list_of(data.get("diff"))
+            for row in rows:
+                items.append(
+                    {
+                        "code": row.get("f12"),
+                        "name": row.get("f14"),
+                        "price": _num(row.get("f2")),
+                        "change_percent": _num(row.get("f3")),
+                        "amount_100m_cny": _div(row.get("f6"), 1e8),
+                        "turnover_percent": _num(row.get("f8")),
+                        "total_cap_100m_cny": _div(row.get("f20"), 1e8),
+                        "float_cap_100m_cny": _div(row.get("f21"), 1e8),
+                        "industry": row.get("f100") or None,
+                    }
+                )
+            if len(rows) < want:
+                break
+    except EastmoneyError as exc:
+        if not state["is_open"]:
+            raise MarketClosedError(
+                f"当前{state['label']}（最近交易日 {state['last_trading_day']}），"
+                "全市场排行接口未返回数据。非交易时段该接口可能不提供实时排行，也可能叠加限流；"
+                "涨停池、情绪、龙头不受影响。"
+            ) from exc
+        raise
 
     return {
         "source": "eastmoney",

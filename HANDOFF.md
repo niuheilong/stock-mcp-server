@@ -1,15 +1,24 @@
-# Qinglong 交接 — 2026-12-12（v6.0.0）
+# Qinglong 交接 — 2026-12-13（v6.0.1）
 
 ## 当前状态
 
 - 仓库：`/Users/laoniu/Projects/qinglong-mcp`
 - 分支：`feat/data-sources-dragon` 已合并 `main` 并 push；tag `v6.0.0` 已发布
-- 版本：**6.0.0**（全景分析 + 龙头战法）
+- 版本：**6.0.1**（v6.0.0 全景层 + 交易日历/休市识别）
 - Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.0
 - 仪表盘：`http://127.0.0.1:8765`（`uv run qinglong-dashboard`）
 - Agensi 回信：已发 `joeri.brons@agensi.io`（2026-12-12 01:59），承诺 2–3 周内提交
 
-## v6.0.0 新增（本轮）
+## v6.0.1 新增
+
+- `qinglong/market_calendar.py`：深交所官方月历 + 时段时钟
+- 休市/盘前/午休/收盘时，排行接口失败标 `MarketClosedError`，不再一律说“限流”
+- 仪表盘顶部显示「休市（周末）/上午交易/已收盘」+ 最近交易日
+- 周末 `前200成交` 显示 `—`，不再显示 0
+- `get_industry_flow` 回退同花顺时带上当前时段说明
+- 测试 39 项通过
+
+## v6.0.0 新增
 
 ### 全景层 `qinglong/analysis.py`
 - `get_macro_snapshot`：CPI / PPI / PMI / M2 / GDP（东财 datacenter）

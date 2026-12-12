@@ -12,6 +12,7 @@ belong to **your** account with that provider.
 | **Eastmoney push2** | Full-market ranking, limit-up / broken-board / limit-down pools, sentiment, industry flow | none | Yes, no key; per-IP rate limit | No official paid tier for these public endpoints | `qinglong.eastmoney`, `qinglong.analysis` |
 | **Eastmoney datacenter** | Financial statements, core themes, CPI/PPI/PMI/M2/GDP | none | Yes, no key; per-IP rate limit | No official paid tier | `qinglong.analysis` |
 | **同花顺 数据中心** | Industry fund flow (net amount only) — fallback when Eastmoney flow is limited | none (public page) | Yes, public page | Formal API requires a contract | `qinglong.analysis` fallback |
+| **深交所交易日历** | Per-month trading-day list (`jybz=1`); drives market phase and weekend/holiday labels | none | Yes | None | `qinglong.market_calendar` |
 | **Tencent qt.gtimg** | Real-time quotes, K-line, ticker search, indices | none | Yes, no key; per-IP rate limit | No official paid tier | `qinglong.api` |
 | **Sina hq.sinajs** | Real-time quotes (fallback) | none | Yes, no key; per-IP rate limit | No official paid tier | optional, not bundled |
 | **TDX / pytdx** | Quotes, K-line, financials, blocks | none (local TDX server) | Free if you run TDX yourself | None | optional, not bundled |
@@ -41,13 +42,21 @@ using another provider.
 |---|---|---|
 | Quotes / K-line (Tencent) | seconds | not exchange-grade; no Level-2; check `adjust_applied` for qfq/hfq fallback |
 | Limit-up / broken-board pools (Eastmoney push2ex) | seconds | pool updates during the session |
-| Full-market ranking / industry flow (Eastmoney push2) | seconds | per-IP throttle; can return empty |
+| Full-market ranking / industry flow (Eastmoney push2) | seconds | per-IP throttle; **may be unavailable outside trading hours** — this is not necessarily a quota error |
 | Industry flow fallback (同花顺) | seconds | **different methodology**: net amount only, no super-large/large split (`has_breakdown=false`) |
 | Financial statements (Eastmoney datacenter) | report publication lag | year-to-date cumulative, not single quarter |
 | Macro (Eastmoney datacenter) | release lag | latest value may be last month/quarter; always cite `period` |
 
 Never add or rank numbers from two different sources without saying so. The
 response always carries `source`; surface it in the answer.
+
+## Trading calendar and closed-market behaviour
+
+`qinglong/market_calendar.py` uses the Shenzhen exchange monthly calendar
+(`jybz=1` = trading day), cached for 24h, with a weekday fallback. Outside the
+session it returns `MarketClosedError` for ranking endpoints rather than
+pretending the empty response is a quota error. `push2ex` pools continue to
+serve the last trading day's snapshot.
 
 ## What happens when a quota runs out
 

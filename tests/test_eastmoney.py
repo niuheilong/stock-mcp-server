@@ -83,6 +83,19 @@ class TestSectorBreadth(unittest.TestCase):
         )
 
 
+class TestMarketClosed(unittest.TestCase):
+    def test_weekend_failure_is_not_reported_as_quota(self):
+        closed = {
+            "is_open": False,
+            "label": "休市（周末）",
+            "last_trading_day": "2026-12-11",
+        }
+        with mock.patch.object(eastmoney, "_get_json", side_effect=eastmoney.EastmoneyError("empty")), \
+             mock.patch.object(eastmoney.market_calendar, "status", return_value=closed):
+            with self.assertRaises(eastmoney.MarketClosedError):
+                eastmoney.get_market_top(limit=3)
+
+
 class TestSourceRegistry(unittest.TestCase):
     def test_default_order(self):
         with mock.patch.dict(os.environ, {}, clear=False):

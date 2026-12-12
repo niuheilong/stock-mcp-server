@@ -28,7 +28,10 @@
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.5px}
   .brand .logo{font-size:22px}
   .brand .sub{font-weight:500;font-size:12px;color:var(--muted);letter-spacing:0}
-  .top-meta{display:flex;gap:14px;color:var(--muted);font-size:12px}
+  .top-meta{display:flex;gap:14px;color:var(--muted);font-size:12px;align-items:center}
+  .mkt{font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid #2c3a52;background:#1b2433;color:#b9c6da;white-space:nowrap}
+  .mkt.open{background:#122a4a;border-color:#234a7a;color:#8ec5ff}
+  .mkt.closed{background:#3a2c10;border-color:#6b531d;color:#ffd479}
   .top-actions{margin-left:auto;display:flex;align-items:center;gap:12px}
   .btn{border:1px solid var(--line);background:var(--panel);color:var(--text);
     padding:7px 14px;border-radius:9px;font-size:13px;transition:.15s}
@@ -213,7 +216,7 @@
 <header class="topbar">
   <div class="brand"><span class="logo">🐉</span> 青龙 <span class="sub">全景 + 龙头战法</span></div>
   <nav class="tabs"><button class="tab active" data-view="short">龙头战法</button><button class="tab" data-view="overview">全景视图</button></nav>
-  <div class="top-meta"><span id="dateLabel">—</span><span id="asOf"></span></div>
+  <div class="top-meta"><span id="marketBadge" class="mkt">—</span><span id="dateLabel">—</span><span id="asOf"></span></div>
   <div class="top-actions">
     <label class="auto"><input type="checkbox" id="autoRefresh"> 60s 自动刷新</label>
     <button class="btn" id="refreshBtn">刷新</button>
@@ -388,8 +391,18 @@ async function load(refresh=false){
   }
 }
 
+function renderMarket(m){
+  const el = $('marketBadge');
+  if(!el) return;
+  if(!m){ el.textContent='—'; el.className='mkt'; return; }
+  el.textContent = m.label || '—';
+  el.className = 'mkt ' + (m.is_open ? 'open' : 'closed');
+  el.title = `${m.note||''} · 最近交易日 ${m.last_trading_day||'—'}`;
+}
+
 function renderAll(){
   const d = S.data;
+  renderMarket(d.market);
   $('dateLabel').textContent = d.date ? d.date.slice(0,4)+'-'+d.date.slice(4,6)+'-'+d.date.slice(6,8) : '—';
   $('asOf').textContent = '更新于 ' + (d.as_of||'');
   $('disclaimer').textContent = d.disclaimer || '';
@@ -636,9 +649,10 @@ async function loadOverview(refresh=false){
 }
 
 function renderOverview(d){
+  renderMarket(d.market);
   $('ovHeadline').textContent = d.headline || '—';
   $('asOf').textContent = '更新于 ' + (d.as_of||'');
-  $('ovSub').innerHTML = `<span>更新于 ${esc(d.as_of||'')}</span>`;
+  $('ovSub').innerHTML = `<span>更新于 ${esc(d.as_of||'')}</span><span>${esc((d.market&&d.market.label)||'')} · 最近交易日 ${esc((d.market&&d.market.last_trading_day)||'—')}</span>`;
 
   const idx = d.indices || [];
   $('ovIndices').innerHTML = idx.map(x=>`
