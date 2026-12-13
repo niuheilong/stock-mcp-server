@@ -196,6 +196,11 @@ agent hand-off, and bring-your-own data sources — not tick-level speed.
 
 Set the port with `QINGLONG_DASHBOARD_PORT` or `--port`.
 
+## Research library
+
+- [docs/PREDICTION_LANDSCAPE.md](docs/PREDICTION_LANDSCAPE.md) — who does short-term prediction well, which software to study (Qlib, Alphalens, WorldQuant 101, RQAlpha), and what to borrow.
+- [docs/SHORTTERM_RESEARCH.md](docs/SHORTTERM_RESEARCH.md) — A-share T+1, costs, walk-forward backtest, 6-week plan.
+
 ## Late-session research (experimental)
 
 `qinglong-shortterm` archives a 14:30 snapshot and ranks the liquid universe by
