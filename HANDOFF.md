@@ -1,13 +1,21 @@
-# Qinglong 交接 — 2026-12-13（v6.0.1）
+# Qinglong 交接 — 2026-12-13（v6.0.2）
 
 ## 当前状态
 
 - 仓库：`/Users/laoniu/Projects/qinglong-mcp`
 - 分支：`feat/data-sources-dragon` 已合并 `main` 并 push；tag `v6.0.0` 已发布
-- 版本：**6.0.1**（v6.0.0 全景层 + 交易日历/休市识别）
-- Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.0
+- 版本：**6.0.2**（全景层 + 交易日历 + 尾盘研究工具）
+- Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.2
 - 仪表盘：`http://127.0.0.1:8765`（`uv run qinglong-dashboard`）
 - Agensi 回信：已发 `joeri.brons@agensi.io`（2026-12-12 01:59），承诺 2–3 周内提交
+
+## v6.0.2 新增
+
+- `qinglong/shortterm.py`：14:30 快照归档、尾盘候选打分、隔夜/次日基准概率
+- `qinglong-shortterm` CLI：`snapshot` / `candidates` / `base-rate`
+- MCP 工具 `get_late_session_candidates`（明确标注“非预测、未回测”）
+- `docs/SHORTTERM_RESEARCH.md`：T+1、成本、walk-forward 回测协议、6 周计划
+- 测试 50 项通过
 
 ## v6.0.1 新增
 

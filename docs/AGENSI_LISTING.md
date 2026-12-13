@@ -34,7 +34,7 @@ and paid plans remain with your own provider account.
 
 **What you get**
 
-- MCP server (`qinglong-mcp`) with 18 tools, works with Claude Code, Cursor,
+- MCP server (`qinglong-mcp`) with 19 tools, works with Claude Code, Cursor,
   Codex CLI, VS Code, Windsurf, Cline, Zed.
 - Local dashboard (`qinglong-dashboard`): 龙头战法 + 全景视图 tabs, stock drawer
   with capital flow, financials, industry rank and an evidence-backed score.

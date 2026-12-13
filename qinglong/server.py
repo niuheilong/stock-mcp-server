@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 
 from mcp.server.fastmcp import FastMCP
 
-from qinglong import analysis, api, eastmoney, sources
+from qinglong import analysis, api, eastmoney, shortterm, sources
 
 mcp = FastMCP(
     "qinglong-a-share",
@@ -230,6 +230,23 @@ def get_fund_flow(code: str, days: int = 20) -> Dict[str, Any]:
     stock, plus 5/10/20-day totals."""
     return analysis.get_fund_flow(code, days=days)
 
+
+
+
+@mcp.tool()
+def get_late_session_candidates(top: int = 10, limit: int = 200) -> Dict[str, Any]:
+    """Rank a liquid A-share universe for late-session *attention* (14:30
+    style), with visible reasons and risk flags.
+
+    This is a research ranking, not a return forecast. A-share T+1 means a
+    position bought today cannot be sold today. Use the snapshot command first
+    and backtest before treating any name as a trade.
+
+    Args:
+        top: number of candidates, 1-30.
+        limit: liquid-universe size by amount, 50-200.
+    """
+    return shortterm.get_late_session_candidates(top=top, limit=limit)
 
 
 def main() -> None:

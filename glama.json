@@ -4,8 +4,8 @@
     "niuheilong"
   ],
   "name": "stock-mcp-server",
-  "description": "A-share research system for AI agents: panoramic macro, industry-flow, fundamental and capital-flow analysis, plus short-term 龙头战法 sentiment and leader scoring",
-  "version": "6.0.1",
+  "description": "A-share research system for AI agents: panorama, dragon-leader analysis, and late-session attention ranking with snapshot archiving",
+  "version": "6.0.2",
   "author": {
     "name": "niuheilong",
     "url": "https://github.com/niuheilong"
@@ -102,6 +102,10 @@
     {
       "name": "get_fund_flow",
       "description": "Daily main / super-large / large / medium / small net flow"
+    },
+    {
+      "name": "get_late_session_candidates",
+      "description": "Late-session attention ranking with reasons, risk flags and snapshot archiving"
     }
   ],
   "installation": {

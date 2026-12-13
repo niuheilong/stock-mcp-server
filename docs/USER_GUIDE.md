@@ -240,6 +240,21 @@ uv run qinglong-dashboard          # 默认 http://127.0.0.1:8765
 
 ---
 
+### 6.4 尾盘候选（研究用，未验证）
+
+`get_late_session_candidates` / `qinglong-shortterm candidates` 会把成交额前
+200 的股票按"涨幅区间 + 成交额 + 换手 + 市值 + 板块涨停数 + 尾盘变化"打分，
+输出前 10 名和理由/风险。
+
+**它不是收益预测**：
+
+- A 股 T+1，14:30 买入最早次日才能卖；"早上买、当天卖"对普通股票不成立；
+- 当前分数是启发式，**尚未经过历史回测**；
+- 正确用法是：每个交易日 14:30 跑 `snapshot` 存档，积累 4–8 周后做
+  walk-forward 回测，再纸面交易；扣完成本仍有超额，才谈小仓位使用。
+
+完整方法、成本假设和回测协议见 [SHORTTERM_RESEARCH.md](SHORTTERM_RESEARCH.md)。
+
 ## 7. 观察分：怎么算，为什么这样算
 
 `get_stock_analysis` 的 `score` 是五维加权：

@@ -46,6 +46,7 @@ macro  ->  industry flow  ->  stock deep-dive  ->  short-term sentiment / leader
 | `get_dragon_leaders` | 龙头战法 ranking: total leader / sector leader / follower, with score and risk flags |
 | `get_sector_strength` | Sector breadth from the limit-up pool: count, height, seal size |
 | `get_market_sentiment` | Limit-up/down counts, broken-board rate, max board, 0-100 heat score |
+| `get_late_session_candidates` | Late-session attention ranking with reasons and risk flags (research only) |
 | `get_market_overview` | Indices with 20/60-day trend, industry flow, macro, sentiment and top leaders in one call |
 | `get_macro_snapshot` | CPI / PPI / PMI / M2 / GDP with a short history |
 | `get_industry_flow` | Industry boards ranked by main-force net inflow / outflow (亿元) |
@@ -194,6 +195,23 @@ advantage is transparency (every score has reasons), one vertical review flow,
 agent hand-off, and bring-your-own data sources — not tick-level speed.
 
 Set the port with `QINGLONG_DASHBOARD_PORT` or `--port`.
+
+## Late-session research (experimental)
+
+`qinglong-shortterm` archives a 14:30 snapshot and ranks the liquid universe by
+observable late-session evidence. It is a **research tool**, not a return
+forecast: A-share T+1 means a position bought today cannot be sold today, and
+the score has not been backtested yet.
+
+```bash
+uv run qinglong-shortterm snapshot          # run on trading days around 14:30
+uv run qinglong-shortterm candidates --top 10
+uv run qinglong-shortterm base-rate         # overnight / next-day base rates
+```
+
+Read [docs/SHORTTERM_RESEARCH.md](docs/SHORTTERM_RESEARCH.md) for the target
+definition, costs, walk-forward backtest protocol and the 6-week plan. Do not
+treat the list as buy/sell advice.
 
 ## Ticker formats
 
