@@ -485,11 +485,12 @@ function renderLadder(){
   $('ladder').innerHTML = rungs.map(r=>`
     <div class="card rung">
       <h3>${r.boards} 板 <span>${r.items.length} 只</span></h3>
-      ${r.items.map(x=>`
+      ${r.items.slice(0,8).map(x=>`
         <div class="chip" data-code="${x.code}">
           <div><div class="nm">${esc(x.name)}</div><div class="cd">${x.code} · ${esc(x.industry||'—')}</div></div>
           <div class="rt"><b>${x.first_seal_time||'—'}</b><br>封 ${amt(x.seal_amount_100m_cny)}</div>
         </div>`).join('')}
+      ${r.items.length>8?`<div class="muted">… 还有 ${r.items.length-8} 只</div>`:''}
     </div>`).join('') || '<div class="muted">暂无涨停数据</div>';
   bindChips();
 }

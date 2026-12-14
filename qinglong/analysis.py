@@ -226,7 +226,7 @@ def _boards() -> List[Dict[str, Any]]:
     if cached and _dt.datetime.now().timestamp() - stamp < 3600:
         return cached
     rows: List[Dict[str, Any]] = []
-    attempts = 3 if market_calendar.status()["is_open"] else 1
+    attempts = 3 if market_calendar.status()["is_trading_day"] else 1
     for page in range(1, 7):
         payload = _em_json(
             CLIST_URL,
@@ -370,7 +370,7 @@ def get_industry_flow(top: int = 12) -> Dict[str, Any]:
     top = max(1, min(int(top), 30))
 
     def rank(po: int) -> List[Dict[str, Any]]:
-        attempts = 3 if market_calendar.status()["is_open"] else 1
+        attempts = 3 if market_calendar.status()["is_trading_day"] else 1
         payload = _em_json(
             CLIST_URL,
             {

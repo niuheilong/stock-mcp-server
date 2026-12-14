@@ -1,13 +1,21 @@
-# Qinglong 交接 — 2026-12-13（v6.0.2）
+# Qinglong 交接 — 2026-12-14（v6.0.3）
 
 ## 当前状态
 
 - 仓库：`/Users/laoniu/Projects/qinglong-mcp`
 - 分支：`feat/data-sources-dragon` 已合并 `main` 并 push；tag `v6.0.0` 已发布
-- 版本：**6.0.2**（全景层 + 交易日历 + 尾盘研究工具）
-- Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.2
+- 版本：**6.0.3**（v6.0.2 + 排行新浪回退 + 收盘/休市错误区分 + 摘要修正）
+- Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.3
 - 仪表盘：`http://127.0.0.1:8765`（`uv run qinglong-dashboard`）
 - Agensi 回信：已发 `joeri.brons@agensi.io`（2026-12-12 01:59），承诺 2–3 周内提交
+
+## v6.0.3 新增（12-14 实盘数据测试）
+
+- 东财 clist 不稳定时，`get_market_top` 自动回退新浪排行（`source="sina"`，无行业字段）
+- 区分「休市/盘前」与「交易日收盘后」：收盘后的接口失败不再误报为休市
+- 摘要不再把“板块龙头”误标为“总龙头”；无总龙头时显示“最高板：…（暂无总龙头）”
+- 连板梯队每列最多显示 8 只，超出显示“还有 N 只”，前 200 表更靠前
+- 测试 54 项通过
 
 ## v6.0.2 新增
 

@@ -61,16 +61,25 @@ def _summary(
 ):
     top = sectors["sectors"][:3]
     sector_txt = "；".join(f"{s['industry']} {s['limit_up_count']}家" for s in top) or "暂无"
-    leader = leaders["leaders"][0] if leaders["leaders"] else None
-    leader_txt = (
-        f"{leader['name']}（{leader['boards']}板，{leader.get('industry') or '—'}）"
-        if leader
-        else "暂无"
-    )
+    listed = leaders.get("leaders") or []
+    total = next((x for x in listed if x.get("tier") == "总龙头"), None)
+    if total:
+        leader_line = (
+            f"总龙头：{total['name']}（{total['boards']}板，{total.get('industry') or '—'}）"
+        )
+    elif listed:
+        # Do not call a 板块龙头 "总龙头": fall back to the tallest board.
+        tallest = max(listed, key=lambda x: x.get("boards") or 0)
+        leader_line = (
+            f"最高板：{tallest['name']}（{tallest['boards']}板，"
+            f"{tallest.get('industry') or '—'}）· 暂无总龙头"
+        )
+    else:
+        leader_line = "总龙头：暂无"
     lines = [
         f"情绪 {sent['heat_label']}（{sent['heat_score']}）｜涨停 {sent['limit_up_count']} · 跌停 {sent['limit_down_count']} · 炸板率 {sent['broken_board_rate_percent']}%｜最高 {sent['max_boards']} 板",
         f"主线：{sector_txt}",
-        f"总龙头：{leader_txt}",
+        leader_line,
     ]
     for item in warnings or []:
         lines.append(f"提示：{item}")
@@ -94,6 +103,10 @@ def build_dashboard(date: Optional[str] = None, refresh: bool = False) -> Dict[s
         market = market_calendar.status()
         try:
             top = eastmoney.get_market_top(limit=200, sort="change", board="all")
+            if top.get("source") not in (None, "eastmoney"):
+                warnings.append(
+                    f"东方财富排行暂不可用，前 200 已回退 {top.get('source')}（无行业字段）。"
+                )
         except eastmoney.MarketClosedError as exc:
             top = {"items": [], "total": None}
             warnings.append(str(exc))
@@ -173,7 +186,7 @@ def stock_detail(code: str, refresh: bool = False) -> Dict[str, Any]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "QinglongDashboard/6.0.2"
+    server_version = "QinglongDashboard/6.0.3"
 
     def _json(self, obj: Any, status: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8")

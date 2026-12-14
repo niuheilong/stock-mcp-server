@@ -14,6 +14,7 @@ belong to **your** account with that provider.
 | **同花顺 数据中心** | Industry fund flow (net amount only) — fallback when Eastmoney flow is limited | none (public page) | Yes, public page | Formal API requires a contract | `qinglong.analysis` fallback |
 | **深交所交易日历** | Per-month trading-day list (`jybz=1`); drives market phase and weekend/holiday labels | none | Yes | None | `qinglong.market_calendar` |
 | **Tencent qt.gtimg** | Real-time quotes, K-line, ticker search, indices | none | Yes, no key; per-IP rate limit | No official paid tier | `qinglong.api` |
+| **Sina ranking** | Full-market ranking fallback when Eastmoney clist fails | none | Yes, no key | None | `qinglong.eastmoney` fallback |
 | **Sina hq.sinajs** | Real-time quotes (fallback) | none | Yes, no key; per-IP rate limit | No official paid tier | optional, not bundled |
 | **TDX / pytdx** | Quotes, K-line, financials, blocks | none (local TDX server) | Free if you run TDX yourself | None | optional, not bundled |
 | **Sina hq.sinajs** | Real-time quotes (fallback) | none | Yes, no key | None | optional, not bundled |
@@ -42,7 +43,7 @@ using another provider.
 |---|---|---|
 | Quotes / K-line (Tencent) | seconds | not exchange-grade; no Level-2; check `adjust_applied` for qfq/hfq fallback |
 | Limit-up / broken-board pools (Eastmoney push2ex) | seconds | pool updates during the session |
-| Full-market ranking / industry flow (Eastmoney push2) | seconds | per-IP throttle; **may be unavailable outside trading hours** — this is not necessarily a quota error |
+| Full-market ranking (Eastmoney push2 → Sina fallback) | seconds | per-IP throttle; **may be unavailable outside trading hours**; falls back to Sina ranking (no industry field) and labels `source="sina"` |
 | Industry flow fallback (同花顺) | seconds | **different methodology**: net amount only, no super-large/large split (`has_breakdown=false`) |
 | Financial statements (Eastmoney datacenter) | report publication lag | year-to-date cumulative, not single quarter |
 | Macro (Eastmoney datacenter) | release lag | latest value may be last month/quarter; always cite `period` |
@@ -67,7 +68,8 @@ Eastmoney returns empty responses when it throttles an IP. Qinglong:
 3. retries up to three times with backoff;
 4. for industry flow, falls back to the 同花顺 page and labels `source="10jqka"`;
 5. for quotes/K-lines, falls back to the other configured quote adapter;
-6. otherwise raises `QuotaError` with an actionable message.
+6. for full-market ranking, falls back to Sina ranking (`source="sina"`, no industry field);
+7. otherwise raises `QuotaError` with an actionable message.
 
 The agent should then tell the user which source failed and suggest either
 waiting, switching to another configured source, or using a paid plan / local

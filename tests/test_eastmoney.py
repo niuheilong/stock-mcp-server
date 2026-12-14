@@ -87,6 +87,8 @@ class TestMarketClosed(unittest.TestCase):
     def test_weekend_failure_is_not_reported_as_quota(self):
         closed = {
             "is_open": False,
+            "is_trading_day": False,
+            "phase": "weekend",
             "label": "休市（周末）",
             "last_trading_day": "2026-12-11",
         }
@@ -94,6 +96,56 @@ class TestMarketClosed(unittest.TestCase):
              mock.patch.object(eastmoney.market_calendar, "status", return_value=closed):
             with self.assertRaises(eastmoney.MarketClosedError):
                 eastmoney.get_market_top(limit=3)
+
+
+class TestAfterHours(unittest.TestCase):
+    def test_after_hours_failure_is_not_called_market_closed(self):
+        state = {
+            "is_open": False,
+            "is_trading_day": True,
+            "phase": "after_hours",
+            "label": "已收盘",
+            "last_trading_day": "2026-12-14",
+        }
+        with mock.patch.object(eastmoney, "_get_json", side_effect=eastmoney.EastmoneyError("empty")), \
+             mock.patch.object(eastmoney.market_calendar, "status", return_value=state), \
+             mock.patch.object(eastmoney, "_sina_top", side_effect=RuntimeError("sina down")):
+            with self.assertRaises(eastmoney.EastmoneyError) as ctx:
+                eastmoney.get_market_top(limit=3)
+        self.assertNotIsInstance(ctx.exception, eastmoney.MarketClosedError)
+        self.assertIn("暂时不可用", str(ctx.exception))
+
+
+class TestSinaFallback(unittest.TestCase):
+    def test_sina_top_mapping(self):
+        fake = mock.Mock()
+        fake.status_code = 200
+        fake.text = "[{}]"
+        fake.json.return_value = [{
+            "code": "300308", "name": "中际旭创", "trade": "418.63",
+            "changepercent": 0.451, "amount": 12419303689,
+            "turnoverratio": 2.6986, "mktcap": 49074177.1, "nmc": 46228638.6,
+        }]
+        with mock.patch.object(eastmoney.requests, "get", return_value=fake):
+            out = eastmoney._sina_top(1, "amount")
+        self.assertEqual(out["source"], "sina")
+        row = out["items"][0]
+        self.assertEqual(row["code"], "300308")
+        self.assertAlmostEqual(row["amount_100m_cny"], 124.19, places=2)
+        self.assertAlmostEqual(row["total_cap_100m_cny"], 4907.42, places=1)
+        self.assertEqual(row["industry"], None)
+
+    def test_market_top_falls_back_when_eastmoney_fails(self):
+        state = {
+            "is_open": False, "is_trading_day": True, "phase": "after_hours",
+            "label": "已收盘", "last_trading_day": "2026-12-14",
+        }
+        fallback = {"source": "sina", "count": 1, "items": [{"code": "300308"}]}
+        with mock.patch.object(eastmoney, "_get_json", side_effect=eastmoney.EastmoneyError("empty")), \
+             mock.patch.object(eastmoney.market_calendar, "status", return_value=state), \
+             mock.patch.object(eastmoney, "_sina_top", return_value=fallback):
+            out = eastmoney.get_market_top(limit=3)
+        self.assertEqual(out["source"], "sina")
 
 
 class TestSourceRegistry(unittest.TestCase):

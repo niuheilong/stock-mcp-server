@@ -25,6 +25,8 @@ import requests
 from qinglong import market_calendar
 
 CLIST_URL = "https://push2.eastmoney.com/api/qt/clist/get"
+SINA_URL = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData"
+_SINA_SORT = {"change": "changepercent", "amount": "amount", "turnover": "turnoverratio"}
 ZT_POOL_URL = "https://push2ex.eastmoney.com/getTopicZTPool"
 ZB_POOL_URL = "https://push2ex.eastmoney.com/getTopicZBPool"
 DT_POOL_URL = "https://push2ex.eastmoney.com/getTopicDTPool"
@@ -184,6 +186,64 @@ def _list_of(node: Any) -> List[Dict[str, Any]]:
     return []
 
 
+def _sina_top(limit: int, sort: str) -> Dict[str, Any]:
+    """Fallback ranking from Sina when Eastmoney's clist is unavailable."""
+    if sort not in _SINA_SORT:
+        raise EastmoneyError(f"sort 必须是 {sorted(SORT_FIELDS)} 之一")
+    items: List[Dict[str, Any]] = []
+    page_size = 100
+    pages = (limit + page_size - 1) // page_size
+    for page in range(1, pages + 1):
+        want = min(page_size, limit - len(items))
+        if want <= 0:
+            break
+        resp = requests.get(
+            SINA_URL,
+            params={
+                "page": page,
+                "num": want,
+                "sort": _SINA_SORT[sort],
+                "asc": 0,
+                "node": "hs_a",
+                "symbol": "",
+                "_s_r_a": "page",
+            },
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        if resp.status_code != 200 or not resp.text.strip():
+            raise EastmoneyError(f"新浪排行接口返回 HTTP {resp.status_code}")
+        rows = resp.json() or []
+        for row in rows:
+            items.append(
+                {
+                    "code": row.get("code"),
+                    "name": row.get("name"),
+                    "price": _num(row.get("trade")),
+                    "change_percent": _num(row.get("changepercent")),
+                    "amount_100m_cny": _div(row.get("amount"), 1e8),
+                    "turnover_percent": _num(row.get("turnoverratio")),
+                    "total_cap_100m_cny": _div(row.get("mktcap"), 1e4),
+                    "float_cap_100m_cny": _div(row.get("nmc"), 1e4),
+                    "industry": row.get("industry") or None,
+                }
+            )
+        if len(rows) < want:
+            break
+    if not items:
+        raise EastmoneyError("新浪排行接口没有返回数据")
+    return {
+        "source": "sina",
+        "as_of": _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "sort": sort,
+        "board": "all",
+        "total": None,
+        "count": len(items),
+        "items": items,
+        "note": "东方财富排行暂不可用，已回退新浪排行（无行业字段）。",
+    }
+
+
 def get_market_top(limit: int = 200, sort: str = "change", board: str = "all") -> Dict[str, Any]:
     """Top N A-share stocks by change / amount / turnover."""
     if sort not in SORT_FIELDS:
@@ -197,7 +257,7 @@ def get_market_top(limit: int = 200, sort: str = "change", board: str = "all") -
     page_size = 100
     pages = (limit + page_size - 1) // page_size
     state = market_calendar.status()
-    attempts = 3 if state["is_open"] else 1
+    attempts = 3 if state.get("is_trading_day") else 1
     try:
         for pn in range(1, pages + 1):
             want = min(page_size, limit - len(items))
@@ -238,13 +298,22 @@ def get_market_top(limit: int = 200, sort: str = "change", board: str = "all") -
             if len(rows) < want:
                 break
     except EastmoneyError as exc:
-        if not state["is_open"]:
+        if state.get("phase") in ("weekend", "holiday", "pre_open"):
             raise MarketClosedError(
                 f"当前{state['label']}（最近交易日 {state['last_trading_day']}），"
-                "全市场排行接口未返回数据。非交易时段该接口可能不提供实时排行，也可能叠加限流；"
+                "全市场排行接口未返回数据。休市/盘前该接口可能不提供数据；"
                 "涨停池、情绪、龙头不受影响。"
             ) from exc
-        raise
+        if board == "all":
+            try:
+                return _sina_top(limit, sort)
+            except Exception:
+                pass
+        raise EastmoneyError(
+            f"全市场排行接口暂时不可用（当前{state['label']}，"
+            "可能是东方财富限流、接口维护或网络波动）。"
+            "涨停池、情绪、龙头不受影响，请稍后重试。"
+        ) from exc
 
     return {
         "source": "eastmoney",

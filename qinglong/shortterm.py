@@ -283,7 +283,14 @@ def get_late_session_candidates(top: int = 10, limit: int = 200) -> Dict[str, An
         "excluded_sample": excluded[:10],
         "method": "尾盘强度分：涨幅区间 + 成交额 + 换手 + 市值 + 板块涨停数 + 尾盘变化",
         "disclaimer": DISCLAIMER,
-        "note": "该分数未经历史回测验证；先记录快照、跑回测，再谈使用。",
+        "note": (
+            "该分数未经历史回测验证；先记录快照、跑回测，再谈使用。"
+            + (
+                "当前排行来自新浪回退源，行业字段缺失，板块加成为 0。"
+                if data.get("source") not in (None, "eastmoney")
+                else ""
+            )
+        ),
     }
 
 
