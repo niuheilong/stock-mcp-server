@@ -1,13 +1,20 @@
-# Qinglong 交接 — 2026-12-14（v6.0.3）
+# Qinglong 交接 — 2026-12-15（v6.0.4）
 
 ## 当前状态
 
 - 仓库：`/Users/laoniu/Projects/qinglong-mcp`
 - 分支：`feat/data-sources-dragon` 已合并 `main` 并 push；tag `v6.0.0` 已发布
-- 版本：**6.0.3**（v6.0.2 + 排行新浪回退 + 收盘/休市错误区分 + 摘要修正）
-- Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.3
+- 版本：**6.0.4**（v6.0.3 + 常驻服务 + 默认 60s 自动刷新）
+- Release：https://github.com/niuheilong/stock-mcp-server/releases/tag/v6.0.4
 - 仪表盘：`http://127.0.0.1:8765`（`uv run qinglong-dashboard`）
 - Agensi 回信：已发 `joeri.brons@agensi.io`（2026-12-12 01:59），承诺 2–3 周内提交
+
+## v6.0.4 新增（12-15）
+
+- 仪表盘用 launchd 常驻：`com.laoniu.qinglong-dashboard`（Login 自启 + 崩溃自拉）
+- 页面默认勾选 60s 自动刷新；刷新按钮刷新当前页签
+- `scripts/install-dashboard-agent.sh` 一键安装
+- 12-15 上午实测：页面自动/手动刷新正常，数据为当日盘中
 
 ## v6.0.3 新增（12-14 实盘数据测试）
 

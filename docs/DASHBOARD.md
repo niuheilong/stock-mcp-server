@@ -70,6 +70,27 @@ uv run qinglong-dashboard
 python -m qinglong.dashboard --port 8765 --no-open
 ```
 
+### Run as a background service (macOS launchd)
+
+The page's 刷新 button needs the local server to be alive. If you start it in a
+terminal and close that terminal, the page will stop updating. Install it as a
+LaunchAgent so it starts at login and restarts after a crash:
+
+```bash
+cd ~/Projects/qinglong-mcp
+bash scripts/install-dashboard-agent.sh
+# check
+launchctl print gui/$(id -u)/com.laoniu.qinglong-dashboard | grep -E 'state =|pid ='
+curl -s http://127.0.0.1:8765/health
+```
+
+- URL: `http://127.0.0.1:8765`
+- Logs: `/tmp/qinglong-dashboard.log` and `/tmp/qinglong-dashboard.err.log`
+- The page auto-refreshes every 60 s (checkbox is on by default) and the
+  刷新 button refreshes whichever tab is active.
+- After editing `dashboard/index.html`, just reload the page; the server reads
+  the file per request.
+
 `--host 0.0.0.0` exposes it on the LAN (not recommended without a firewall).
 
 ## Limits (honest)

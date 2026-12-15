@@ -186,7 +186,7 @@ def stock_detail(code: str, refresh: bool = False) -> Dict[str, Any]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "QinglongDashboard/6.0.3"
+    server_version = "QinglongDashboard/6.0.4"
 
     def _json(self, obj: Any, status: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8")

@@ -218,7 +218,7 @@
   <nav class="tabs"><button class="tab active" data-view="short">龙头战法</button><button class="tab" data-view="overview">全景视图</button></nav>
   <div class="top-meta"><span id="marketBadge" class="mkt">—</span><span id="dateLabel">—</span><span id="asOf"></span></div>
   <div class="top-actions">
-    <label class="auto"><input type="checkbox" id="autoRefresh"> 60s 自动刷新</label>
+    <label class="auto"><input type="checkbox" id="autoRefresh" checked> 60s 自动刷新</label>
     <button class="btn" id="refreshBtn">刷新</button>
   </div>
 </header>
@@ -769,11 +769,26 @@ document.querySelectorAll('.tab').forEach(btn=>btn.onclick=()=>{
   if(v==='overview' && !overviewLoaded) loadOverview();
 });
 $('ovRefresh').onclick=()=>loadOverview(true);
-$('refreshBtn').onclick=()=>load(true);
-$('autoRefresh').onchange=(e)=>{
-  if(S.timer){clearInterval(S.timer);S.timer=null;}
-  if(e.target.checked) S.timer=setInterval(()=>load(true),60000);
+async function refreshActive(){
+  if($('viewOverview').style.display!=='none' && overviewLoaded){
+    await loadOverview(true);
+  }else{
+    await load(true);
+  }
+}
+$('refreshBtn').onclick=async()=>{
+  const b=$('refreshBtn');
+  b.disabled=true; b.textContent='刷新中…';
+  try{ await refreshActive(); }
+  finally{ b.disabled=false; b.textContent='刷新'; }
 };
+function startAutoTimer(){
+  if(S.timer){clearInterval(S.timer);S.timer=null;}
+  if($('autoRefresh').checked){
+    S.timer=setInterval(()=>refreshActive(),60000);
+  }
+}
+$('autoRefresh').onchange=startAutoTimer;
 $('boardFilter').onchange=(e)=>{S.board=e.target.value; S.shown=50; renderTop();};
 $('sortFilter').onchange=(e)=>{S.sort=e.target.value; renderTop();};
 $('searchInput').oninput=(e)=>{S.q=e.target.value.trim(); S.shown=50; renderTop();};

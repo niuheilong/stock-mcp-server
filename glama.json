@@ -5,7 +5,7 @@
   ],
   "name": "stock-mcp-server",
   "description": "A-share research system for AI agents: panorama, dragon-leader analysis, and late-session attention ranking with snapshot archiving",
-  "version": "6.0.3",
+  "version": "6.0.4",
   "author": {
     "name": "niuheilong",
     "url": "https://github.com/niuheilong"
