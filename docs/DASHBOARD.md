@@ -91,6 +91,17 @@ curl -s http://127.0.0.1:8765/health
 - After editing `dashboard/index.html`, just reload the page; the server reads
   the file per request.
 
+### Desktop one-click launcher (macOS)
+
+```bash
+bash scripts/install-desktop-launcher.sh
+# creates ~/Desktop/青龙仪表盘.app
+```
+
+Double-click `青龙仪表盘` on the Desktop: it ensures the LaunchAgent is loaded
+and healthy, then opens `http://127.0.0.1:8765` in your default browser. The
+AppleScript source is `scripts/qinglong-dashboard.applescript`.
+
 `--host 0.0.0.0` exposes it on the LAN (not recommended without a firewall).
 
 ## Limits (honest)
